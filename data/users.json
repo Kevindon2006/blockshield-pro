@@ -1,0 +1,24 @@
+[
+  {
+    "id": "admin-001",
+    "username": "testkevin",
+    "name": "Kevin Admin",
+    "email": "admin@blockshield.io",
+    "password": "$2a$10$kf/bPJPPsqRiyS6NbliOl.3mymZnPxf/JwDE0M3LnLJnkQrDm6V5W",
+    "role": "admin",
+    "docs": 1,
+    "joined": 1773045102424,
+    "active": true
+  },
+  {
+    "id": "494e9e36-951c-4601-bb32-e5ff5b30d0c7",
+    "username": "jayavin",
+    "name": "jayavin",
+    "email": "jayavin@mail",
+    "password": "$2a$10$8Sp4a3Kc4PSa9EtQSu6BU.e3/G.uvSeaABDl9.7Q6NekdzrS4Y5iy",
+    "role": "user",
+    "docs": 0,
+    "joined": 1773045843752,
+    "active": true
+  }
+]

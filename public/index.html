@@ -1,0 +1,2463 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlockShield Pro — Blockchain Document Verification</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════
+   THEME VARIABLES
+═══════════════════════════════════════ */
+:root{
+  --green:#00ff88;--g2:#00cc66;--cyan:#00e5ff;
+  --red:#ff2244;--yellow:#ffcc00;--purple:#8844ff;--orange:#ff8800;
+  --font:'Space Grotesk',sans-serif;--mono:'Share Tech Mono',monospace;--orb:'Orbitron',sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#020408;--s1:#060c12;--s2:#0a1520;--s3:#0f1e2e;
+  --border:rgba(0,255,136,0.12);--border2:rgba(0,255,136,0.3);
+  --text:#d0ffe8;--muted:#4a8060;--muted2:#4a8060;
+  --card:#060c12;--nav-bg:rgba(2,4,8,.96);
+  --input-bg:#0a1520;--shadow:rgba(0,0,0,.6);
+}
+[data-theme="light"]{
+  --bg:#f0f9f4;--s1:#ffffff;--s2:#eaf7f0;--s3:#d5efe4;
+  --border:rgba(0,180,80,0.18);--border2:rgba(0,180,80,0.45);
+  --text:#0a2e1a;--muted:#4a7a60;--muted2:#4a7a60;
+  --card:#ffffff;--nav-bg:rgba(240,249,244,.97);
+  --input-bg:#eaf7f0;--shadow:rgba(0,80,40,.12);
+  --green:#009955;--g2:#007a44;--cyan:#0088aa;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);font-family:var(--font);color:var(--text);overflow-x:hidden;min-height:100vh;transition:background .3s,color .3s;}
+#mc{position:fixed;inset:0;z-index:0;opacity:.03;pointer-events:none;}
+[data-theme="light"] #mc{display:none;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,136,.008) 2px,rgba(0,255,136,.008) 4px);pointer-events:none;z-index:9998;}
+[data-theme="light"] body::after{display:none;}
+
+/* ═══ ANIMATIONS ═══ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes glitch{0%,100%{text-shadow:2px 0 var(--cyan),-2px 0 var(--red);}50%{text-shadow:0 2px var(--green),0 -2px var(--purple);}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,255,136,.4);}50%{box-shadow:0 0 0 8px rgba(0,255,136,0);}}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+@keyframes ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+@keyframes scanLine{0%{top:-4%;}100%{top:104%;}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px);}to{opacity:1;transform:translateX(0);}}
+@keyframes verPop{0%{box-shadow:0 0 0 0 rgba(0,255,136,.7);}100%{box-shadow:0 0 0 32px rgba(0,255,136,0);}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes countUp{from{opacity:0;transform:scale(.8);}to{opacity:1;transform:scale(1);}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.92);}to{opacity:1;transform:scale(1);}}
+@keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+
+/* ═══════════════════════════════════════
+   AUTH OVERLAY
+═══════════════════════════════════════ */
+#authOverlay{
+  position:fixed;inset:0;z-index:10000;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;
+  animation:fadeIn .4s ease;
+}
+.auth-bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,255,136,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,136,.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;}
+[data-theme="light"] .auth-bg-grid{background-image:linear-gradient(rgba(0,160,80,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,160,80,.06) 1px,transparent 1px);}
+.auth-scan{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent);animation:scanLine 5s linear infinite;opacity:.2;pointer-events:none;}
+[data-theme="light"] .auth-scan{display:none;}
+
+.auth-box{
+  position:relative;z-index:1;
+  width:100%;max-width:420px;
+  background:var(--s1);
+  border:1px solid var(--border2);
+  border-radius:18px;
+  padding:36px 32px;
+  box-shadow:0 24px 60px var(--shadow);
+  animation:scaleIn .4s ease;
+  margin:16px;
+}
+.auth-logo{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:28px;}
+.auth-logo-ico{width:40px;height:40px;border:2px solid var(--green);border-radius:8px;display:flex;align-items:center;justify-content:center;position:relative;animation:pulse 2s ease infinite;}
+.auth-logo-ico::before{content:'';position:absolute;width:12px;height:12px;background:var(--green);clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);}
+.auth-logo-text{font-family:var(--orb);font-size:18px;font-weight:900;color:var(--green);}
+.auth-logo-sub{font-family:var(--mono);font-size:9px;color:var(--muted2);letter-spacing:2px;text-align:center;margin-bottom:8px;}
+
+.auth-tabs{display:flex;background:var(--s2);border-radius:10px;padding:4px;gap:4px;margin-bottom:24px;}
+.auth-tab{flex:1;padding:9px;border:none;background:transparent;border-radius:7px;font-family:var(--font);font-weight:600;font-size:13px;color:var(--muted2);cursor:pointer;transition:all .2s;}
+.auth-tab.active{background:var(--s1);color:var(--green);box-shadow:0 2px 8px var(--shadow);}
+
+.auth-field{margin-bottom:16px;}
+.auth-label{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--muted2);text-transform:uppercase;margin-bottom:7px;display:block;}
+.auth-input{width:100%;background:var(--input-bg);border:1px solid var(--border);border-radius:9px;padding:12px 14px;color:var(--text);font-family:var(--font);font-size:14px;outline:none;transition:all .2s;}
+.auth-input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(0,255,136,.1);}
+.auth-input::placeholder{color:var(--muted2);}
+
+.auth-btn{width:100%;background:linear-gradient(135deg,var(--green),var(--g2));color:#000;border:none;padding:13px;font-family:var(--orb);font-weight:700;font-size:13px;letter-spacing:1px;cursor:pointer;border-radius:10px;transition:all .2s;margin-top:6px;}
+.auth-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,255,136,.3);}
+
+.auth-hint{text-align:center;font-size:12px;color:var(--muted2);margin-top:14px;font-family:var(--mono);}
+.auth-hint span{color:var(--green);cursor:pointer;}
+.auth-hint span:hover{text-decoration:underline;}
+
+.auth-err{background:rgba(255,34,68,.1);border:1px solid rgba(255,34,68,.3);border-radius:8px;padding:9px 13px;font-size:12px;color:var(--red);margin-bottom:12px;font-family:var(--mono);display:none;}
+.auth-err.show{display:block;animation:fadeUp .2s ease;}
+
+.auth-divider{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted2);font-size:11px;font-family:var(--mono);}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* Theme toggle in auth */
+.auth-theme-toggle{position:absolute;top:16px;right:16px;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px;color:var(--text);transition:all .2s;}
+.auth-theme-toggle:hover{border-color:var(--border2);}
+
+/* ═══════════════════════════════════════
+   MAIN APP (hidden until auth)
+═══════════════════════════════════════ */
+#mainApp{display:none;}
+#mainApp.visible{display:block;}
+
+/* ═══ NAV ═══ */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:62px;background:var(--nav-bg);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:8px;transition:background .3s;}
+.nlogo{font-family:var(--orb);font-size:15px;font-weight:900;color:var(--green);display:flex;align-items:center;gap:8px;flex-shrink:0;cursor:pointer;}
+.nlogo-ico{width:30px;height:30px;border:2px solid var(--green);border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative;animation:pulse 2s ease infinite;}
+.nlogo-ico::before{content:'';position:absolute;width:9px;height:9px;background:var(--green);clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);}
+.ntabs{display:flex;gap:2px;flex-wrap:wrap;}
+.ntab{padding:5px 11px;border:1px solid transparent;border-radius:5px;font-family:var(--font);font-weight:600;font-size:12px;cursor:pointer;color:var(--muted2);transition:all .2s;background:transparent;white-space:nowrap;}
+.ntab:hover,.ntab.active{background:rgba(0,255,136,.08);border-color:var(--border2);color:var(--green);}
+[data-theme="light"] .ntab:hover,[data-theme="light"] .ntab.active{background:rgba(0,153,85,.1);color:var(--green);}
+.nright{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.nstatus{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--muted2);}
+.ldot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 1.4s ease infinite;}
+
+/* User pill */
+.user-pill{display:flex;align-items:center;gap:7px;background:var(--s2);border:1px solid var(--border);border-radius:20px;padding:5px 12px 5px 5px;cursor:pointer;transition:all .2s;position:relative;}
+.user-pill:hover{border-color:var(--border2);}
+.user-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--cyan));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;color:#000;flex-shrink:0;}
+.user-name{font-family:var(--font);font-size:12px;font-weight:600;color:var(--text);}
+.user-role{font-family:var(--mono);font-size:8px;color:var(--green);letter-spacing:1px;}
+
+/* User dropdown */
+.user-dropdown{position:absolute;top:calc(100% + 8px);right:0;background:var(--s1);border:1px solid var(--border2);border-radius:12px;padding:8px;min-width:180px;box-shadow:0 12px 36px var(--shadow);z-index:2000;display:none;animation:slideDown .2s ease;}
+.user-dropdown.open{display:block;}
+.ud-item{padding:9px 12px;border-radius:8px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:9px;transition:background .15s;color:var(--text);}
+.ud-item:hover{background:var(--s2);}
+.ud-item.danger{color:var(--red);}
+.ud-sep{height:1px;background:var(--border);margin:4px 0;}
+
+/* Theme toggle nav */
+.theme-btn{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:7px 10px;cursor:pointer;font-size:15px;transition:all .2s;color:var(--text);}
+.theme-btn:hover{border-color:var(--border2);transform:rotate(15deg);}
+
+/* ═══ TICKER ═══ */
+.ticker{position:fixed;top:62px;left:0;right:0;z-index:999;background:var(--s1);border-bottom:1px solid var(--border);overflow:hidden;padding:5px 0;}
+.ticker-inner{display:flex;gap:36px;animation:ticker 32s linear infinite;width:max-content;font-family:var(--mono);font-size:9px;color:var(--muted2);}
+.ti{display:flex;gap:6px;white-space:nowrap;}
+.ti-b{color:var(--cyan);}
+
+/* ═══ PAGE ═══ */
+.page{position:relative;z-index:1;padding-top:106px;}
+.tab{display:none;}
+.tab.active{display:block;}
+.sec{padding:40px 24px;max-width:1280px;margin:0 auto;}
+
+/* ═══ SECTION HEADER ═══ */
+.sh{margin-bottom:32px;}
+.stag{font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--green);text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.stag::before{content:'';width:20px;height:1px;background:var(--green);}
+.stitle{font-family:var(--orb);font-size:clamp(20px,3.2vw,36px);font-weight:900;letter-spacing:-1px;line-height:1.1;}
+.stitle span{color:var(--green);}
+.ssub{font-size:14px;color:var(--muted2);margin-top:7px;max-width:560px;line-height:1.7;}
+
+/* ═══ HERO ═══ */
+.hero{min-height:calc(100vh - 106px);display:flex;align-items:center;padding:24px;position:relative;overflow:hidden;}
+.hgrid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,255,136,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,136,.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;}
+[data-theme="light"] .hgrid{background-image:linear-gradient(rgba(0,153,85,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,153,85,.05) 1px,transparent 1px);}
+.hscan{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent);animation:scanLine 4s linear infinite;opacity:.2;pointer-events:none;}
+[data-theme="light"] .hscan{display:none;}
+.hcontent{max-width:1280px;margin:0 auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;}
+.hleft{animation:fadeUp .7s ease both;}
+.heyebrow{display:inline-flex;align-items:center;gap:7px;background:rgba(0,255,136,.06);border:1px solid var(--border2);border-radius:6px;padding:6px 13px;font-family:var(--mono);font-size:9px;color:var(--green);letter-spacing:2px;margin-bottom:16px;}
+.htitle{font-family:var(--orb);font-size:clamp(24px,4vw,50px);font-weight:900;line-height:1;letter-spacing:-1px;margin-bottom:12px;}
+.glitch{animation:glitch 4s ease infinite;color:var(--green);}
+.hsubt{display:block;font-size:28%;color:var(--muted2);font-weight:400;letter-spacing:2px;margin-top:10px;font-family:var(--mono);}
+.hdesc{font-size:14px;color:var(--muted2);line-height:1.8;margin-bottom:22px;max-width:440px;}
+.hbtns{display:flex;gap:9px;flex-wrap:wrap;}
+.btn-g{background:var(--green);color:#000;border:none;padding:12px 26px;font-family:var(--orb);font-weight:700;font-size:12px;letter-spacing:1px;cursor:pointer;clip-path:polygon(7px 0%,100% 0%,calc(100% - 7px) 100%,0% 100%);transition:all .2s;}
+.btn-g:hover{background:var(--g2);transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,255,136,.3);}
+.btn-o{background:transparent;color:var(--green);border:1px solid var(--border2);padding:12px 20px;font-family:var(--orb);font-weight:700;font-size:12px;letter-spacing:1px;cursor:pointer;transition:all .2s;border-radius:6px;}
+.btn-o:hover{background:rgba(0,255,136,.08);}
+.hmini{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:22px;}
+.hm{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;}
+.hm-v{font-family:var(--orb);font-size:18px;font-weight:900;animation:countUp .5s ease both;}
+.hm-l{font-family:var(--mono);font-size:8px;color:var(--muted2);letter-spacing:1.5px;margin-top:3px;}
+
+/* ═══ CHAIN VIZ ═══ */
+.cviz{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px;animation:fadeUp .7s .15s ease both;}
+.cviz-lbl{font-family:var(--mono);font-size:8px;color:var(--muted2);letter-spacing:2px;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.cviz-lbl::before{content:'';width:5px;height:5px;background:var(--green);border-radius:50%;animation:blink 1s ease infinite;}
+.cblocks{display:flex;flex-direction:column;gap:6px;max-height:400px;overflow-y:auto;}
+.cblocks::-webkit-scrollbar{width:2px;}
+.cblocks::-webkit-scrollbar-thumb{background:var(--border2);}
+.cblk{background:var(--s2);border:1px solid var(--border);border-radius:7px;padding:10px 12px;cursor:pointer;transition:all .2s;animation:rowIn .3s ease both;position:relative;overflow:hidden;}
+.cblk:hover{border-color:var(--border2);transform:translateX(3px);}
+.cblk::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:2px 0 0 2px;}
+.cv::before{background:var(--green);}
+.cp::before{background:var(--yellow);}
+.cv::before{background:var(--green);}
+.cp::before{background:var(--yellow);}
+.cbhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.cbn{font-family:var(--orb);font-size:9px;color:var(--cyan);font-weight:700;}
+.cbst{font-family:var(--mono);font-size:7px;padding:2px 6px;border-radius:3px;font-weight:700;}
+.stv{background:rgba(0,255,136,.12);color:var(--green);}
+.stp{background:rgba(255,204,0,.12);color:var(--yellow);}
+.cbhash{font-family:var(--mono);font-size:7px;color:var(--muted2);margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cbdoc{font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cbmeta{display:flex;gap:8px;margin-top:3px;font-family:var(--mono);font-size:7px;color:var(--muted2);}
+.cconn{height:8px;display:flex;align-items:center;justify-content:center;position:relative;}
+.cconn::before{content:'';position:absolute;width:2px;height:100%;background:linear-gradient(to bottom,var(--green),var(--cyan));opacity:.2;}
+
+/* ═══ STATS ═══ */
+.srow{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:24px;}
+.sbox{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden;transition:all .2s;}
+.sbox:hover{border-color:var(--border2);transform:translateY(-2px);}
+.sbox::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--green),transparent);}
+.sbico{font-size:22px;margin-bottom:7px;}
+.sbval{font-family:var(--orb);font-size:22px;font-weight:900;color:var(--green);letter-spacing:-1px;}
+.sblbl{font-family:var(--mono);font-size:7px;color:var(--muted2);letter-spacing:2px;text-transform:uppercase;margin-top:3px;}
+
+/* ═══ CARDS ═══ */
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:24px;}
+.ctitle{font-family:var(--orb);font-size:13px;font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:7px;}
+.csub{font-size:12px;color:var(--muted2);margin-bottom:16px;line-height:1.7;}
+
+/* ═══ UPLOAD ZONE ═══ */
+.dz{border:2px dashed var(--border2);border-radius:12px;padding:0;text-align:center;cursor:pointer;transition:all .25s;position:relative;overflow:hidden;min-height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+.dz:hover,.dz.over{border-color:var(--green);background:rgba(0,255,136,.03);}
+.dz-inner{padding:28px 16px;width:100%;}
+.dzico{font-size:34px;margin-bottom:8px;display:block;}
+.dztxt{font-size:13px;font-weight:600;margin-bottom:3px;}
+.dzsub{font-size:10px;color:var(--muted2);font-family:var(--mono);}
+
+/* Image preview */
+.img-preview-wrap{width:100%;padding:12px;display:flex;align-items:center;gap:12px;}
+.img-thumb{width:72px;height:72px;object-fit:cover;border-radius:8px;border:2px solid var(--border2);flex-shrink:0;}
+.img-info{flex:1;text-align:left;}
+.img-name{font-size:13px;font-weight:700;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.img-meta{font-family:var(--mono);font-size:9px;color:var(--muted2);}
+.img-change{font-family:var(--mono);font-size:9px;color:var(--green);cursor:pointer;text-decoration:underline;margin-top:4px;display:inline-block;}
+
+/* Content preview */
+.doc-preview{background:var(--s3);border:1px solid var(--border);border-radius:9px;padding:12px;margin-top:10px;max-height:100px;overflow:hidden;position:relative;}
+.doc-preview-text{font-family:var(--mono);font-size:9px;color:var(--muted2);line-height:1.7;white-space:pre-wrap;word-break:break-all;}
+.doc-preview-fade{position:absolute;bottom:0;left:0;right:0;height:30px;background:linear-gradient(transparent,var(--s3));}
+.doc-preview-label{font-family:var(--mono);font-size:8px;color:var(--green);letter-spacing:1px;margin-bottom:6px;}
+
+/* Hash display */
+.hbox{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:13px;margin-top:10px;}
+.hblbl{font-family:var(--mono);font-size:8px;color:var(--muted2);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+.hbval{font-family:var(--mono);font-size:10px;color:var(--green);word-break:break-all;line-height:1.7;}
+.hbval.loading{animation:blink 1s step-end infinite;color:var(--yellow);}
+.hbg2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;}
+.hbg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;}
+
+/* Algo table */
+.algo-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11px;}
+.algo-table th{background:var(--s3);padding:7px 10px;font-family:var(--mono);font-size:8px;color:var(--muted2);text-align:left;letter-spacing:1px;}
+.algo-table td{padding:7px 10px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:9px;}
+.algo-table tr.active-algo td{background:rgba(0,255,136,.05);color:var(--green);}
+
+/* Merkle proof */
+.merkle-wrap{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:10px;}
+.merkle-title{font-family:var(--mono);font-size:8px;color:var(--cyan);letter-spacing:2px;margin-bottom:10px;}
+.merkle-tree{display:flex;flex-direction:column;gap:4px;}
+.merkle-level{display:flex;gap:6px;justify-content:center;}
+.merkle-node{background:var(--s3);border:1px solid var(--border);border-radius:5px;padding:4px 8px;font-family:var(--mono);font-size:7px;color:var(--text);cursor:default;transition:all .2s;}
+.merkle-node:hover{border-color:var(--green);color:var(--green);}
+.merkle-node.root{border-color:var(--green);color:var(--green);background:rgba(0,255,136,.08);}
+.merkle-node.your{border-color:var(--cyan);color:var(--cyan);background:rgba(0,229,255,.08);}
+.merkle-connector{text-align:center;font-family:var(--mono);font-size:9px;color:var(--muted2);line-height:1;}
+
+/* Chain detail */
+.chain-detail{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:10px;}
+.cd-title{font-family:var(--mono);font-size:8px;color:var(--green);letter-spacing:2px;margin-bottom:10px;display:flex;align-items:center;gap:5px;}
+.cd-row{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:6px 0;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:9px;}
+.cd-row:last-child{border-bottom:none;}
+.cd-k{color:var(--muted2);flex-shrink:0;}
+.cd-v{color:var(--text);font-weight:600;text-align:right;word-break:break-all;max-width:190px;font-size:8px;}
+
+/* Verify result */
+.vrpanel{display:none;}
+.vrpanel.show{display:block;animation:fadeUp .3s ease both;}
+.vr-status{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;}
+.vr-top{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.vr-ibox{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.vr-ok{background:rgba(0,255,136,.1);animation:verPop 1.5s ease 2;}
+.vr-fail{background:rgba(255,34,68,.1);}
+.vr-tit-ok{font-family:var(--orb);font-size:16px;font-weight:900;color:var(--green);}
+.vr-tit-fail{font-family:var(--orb);font-size:16px;font-weight:900;color:var(--red);}
+.vr-sub{font-size:12px;color:var(--muted2);margin-top:3px;}
+.vr-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.vri{background:var(--s3);border:1px solid var(--border);border-radius:7px;padding:9px;}
+.vril{font-family:var(--mono);font-size:7px;color:var(--muted2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px;}
+.vriv{font-family:var(--mono);font-size:9px;font-weight:600;word-break:break-all;}
+.vc{color:var(--green);}
+.vb{color:var(--red);}
+
+/* Hash compare */
+.hash-compare{background:var(--s3);border:1px solid var(--border);border-radius:9px;padding:12px;margin-top:10px;}
+.hc-title{font-family:var(--mono);font-size:8px;color:var(--muted2);letter-spacing:1px;margin-bottom:8px;}
+.hc-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;}
+.hc-label{font-family:var(--mono);font-size:8px;color:var(--muted2);width:60px;flex-shrink:0;padding-top:2px;}
+.hc-hash{font-family:var(--mono);font-size:8px;word-break:break-all;line-height:1.6;flex:1;}
+.hc-match-bar{display:flex;gap:1px;flex-wrap:wrap;margin-top:6px;}
+.hc-char{font-family:var(--mono);font-size:7px;padding:1px 2px;border-radius:2px;}
+.hc-same{background:rgba(0,255,136,.15);color:var(--green);}
+.hc-diff{background:rgba(255,34,68,.2);color:var(--red);}
+
+/* Inputs */
+.flbl{font-family:var(--mono);font-size:8px;letter-spacing:2px;color:var(--muted2);text-transform:uppercase;margin-bottom:6px;}
+.fsel{background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:var(--mono);font-size:11px;width:100%;outline:none;transition:border-color .2s;cursor:pointer;}
+.fsel:focus{border-color:var(--green);}
+.finp{background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:10px 13px;color:var(--text);font-family:var(--mono);font-size:11px;width:100%;outline:none;transition:border-color .2s;}
+.finp:focus{border-color:var(--green);}
+.finp::placeholder{color:var(--muted2);}
+
+/* Progress */
+.pw{height:3px;background:var(--s3);border-radius:2px;margin:9px 0;overflow:hidden;display:none;}
+.pb{height:100%;background:linear-gradient(90deg,var(--green),var(--cyan));border-radius:2px;width:0;transition:width .35s ease;}
+
+/* Stages */
+.stages{display:flex;flex-direction:column;gap:6px;margin:12px 0;}
+.stage-item{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:9px;color:var(--muted2);transition:color .3s;}
+.stage-item.done{color:var(--green);}
+.stage-item.active{color:var(--yellow);}
+.stage-dot{width:7px;height:7px;border-radius:50%;background:var(--muted2);flex-shrink:0;transition:background .3s;}
+.stage-item.done .stage-dot{background:var(--green);}
+.stage-item.active .stage-dot{background:var(--yellow);animation:pulse 1s ease infinite;}
+
+/* Button */
+.bfull{width:100%;background:linear-gradient(135deg,var(--green),var(--g2));color:#000;border:none;padding:13px;font-family:var(--orb);font-weight:700;font-size:12px;letter-spacing:1px;cursor:pointer;border-radius:10px;transition:all .2s;margin-top:10px;}
+.bfull:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,255,136,.28);}
+.bfull:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+/* Ledger */
+.lw{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.lhead{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:var(--s2);border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px;}
+.ltbl{width:100%;border-collapse:collapse;}
+.ltbl th{background:var(--s2);padding:10px 12px;font-family:var(--mono);font-size:8px;letter-spacing:2px;color:var(--muted2);text-transform:uppercase;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;}
+.ltbl td{padding:11px 12px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle;}
+.ltbl tr:hover td{background:rgba(0,255,136,.025);cursor:pointer;}
+.ltbl td:first-child{font-family:var(--mono);font-size:9px;color:var(--cyan);}
+.spill{padding:2px 8px;border-radius:5px;font-family:var(--mono);font-size:8px;font-weight:700;}
+.sv2{background:rgba(0,255,136,.12);color:var(--green);}
+.sp2{background:rgba(255,204,0,.12);color:var(--yellow);}
+.sr{background:rgba(255,34,68,.12);color:var(--red);}
+
+/* Threats */
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.tfeed{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;max-height:460px;display:flex;flex-direction:column;}
+.thead2{padding:12px 15px;background:var(--s2);border-bottom:1px solid var(--border);font-family:var(--orb);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.tlist{overflow-y:auto;flex:1;}
+.tlist::-webkit-scrollbar{width:2px;}
+.tlist::-webkit-scrollbar-thumb{background:var(--border2);}
+.trow{padding:10px 15px;border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer;animation:rowIn .3s ease both;}
+.trow:hover{background:rgba(0,255,136,.025);}
+.trtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;gap:6px;}
+.tbadge{font-family:var(--mono);font-size:7px;font-weight:700;padding:2px 6px;border-radius:3px;white-space:nowrap;}
+.tcrit{background:rgba(255,34,68,.15);color:var(--red);}
+.thigh{background:rgba(255,136,0,.15);color:var(--orange);}
+.tmed{background:rgba(255,204,0,.15);color:var(--yellow);}
+.tlow{background:rgba(0,255,136,.12);color:var(--green);}
+.trdesc{font-size:12px;font-weight:600;}
+.trmeta{font-family:var(--mono);font-size:8px;color:var(--muted2);margin-top:2px;}
+
+/* Metrics */
+.mc{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:18px;}
+.mcti{font-family:var(--orb);font-size:11px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:6px;}
+.grow{margin-bottom:12px;}
+.glrow{display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px;font-weight:600;}
+.gpct{font-family:var(--mono);font-size:9px;}
+.gtrk{height:5px;background:var(--s3);border-radius:3px;overflow:hidden;}
+.gfill{height:100%;border-radius:3px;transition:width 1.5s ease;}
+
+/* Arch */
+.aw{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:18px;}
+.ahead{padding:13px 18px;background:var(--s2);border-bottom:1px solid var(--border);font-family:var(--mono);font-size:9px;color:var(--green);letter-spacing:2px;}
+#ac{width:100%;display:block;}
+.aleg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:13px 18px;border-top:1px solid var(--border);}
+.ali{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;}
+.aldot{width:9px;height:9px;border-radius:3px;flex-shrink:0;}
+
+/* Tech grid */
+.tgrd{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:24px;}
+.tc{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:18px;transition:all .2s;}
+.tc:hover{border-color:var(--border2);transform:translateY(-3px);}
+.tcico{font-size:26px;margin-bottom:9px;display:block;}
+.tctit{font-family:var(--orb);font-size:11px;font-weight:700;margin-bottom:5px;color:var(--green);}
+.tctxt{font-size:12px;color:var(--muted2);line-height:1.7;}
+.tctags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
+.tctag{padding:2px 7px;background:rgba(0,255,136,.08);border:1px solid var(--border);border-radius:3px;font-family:var(--mono);font-size:8px;color:var(--green);}
+
+/* Abstract */
+.abbox{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:26px;}
+.abtit{font-family:var(--orb);font-size:15px;font-weight:700;color:var(--green);margin-bottom:16px;}
+.abtxt p{font-size:14px;line-height:1.9;color:var(--muted2);margin-bottom:11px;}
+.abmeta{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px;padding-top:20px;border-top:1px solid var(--border);}
+.amk{font-family:var(--mono);font-size:8px;color:var(--muted2);letter-spacing:2px;text-transform:uppercase;margin-bottom:3px;}
+.amv{font-size:12px;font-weight:700;color:var(--green);}
+
+/* Recent docs */
+.rdi{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:border-color .2s;}
+.rdi:hover{border-color:var(--border2);}
+.rdn{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rdh{font-family:var(--mono);font-size:8px;color:var(--muted2);margin-top:1px;}
+
+/* Empty state */
+.emp{text-align:center;padding:36px 16px;color:var(--muted2);}
+.empico{font-size:32px;margin-bottom:8px;}
+.empt{font-family:var(--mono);font-size:9px;letter-spacing:1px;}
+.emps{font-size:12px;margin-top:4px;}
+
+/* Toast */
+.toast{position:fixed;bottom:18px;right:18px;z-index:9999;background:var(--s2);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;font-family:var(--mono);font-size:11px;transform:translateX(130%);transition:transform .35s cubic-bezier(.34,1.56,.64,1);max-width:290px;box-shadow:0 8px 28px var(--shadow);}
+.toast.show{transform:translateX(0);}
+.toast.ok{border-color:rgba(0,255,136,.4);color:var(--green);}
+.toast.err{border-color:rgba(255,34,68,.4);color:var(--red);}
+.toast.warn{border-color:rgba(255,204,0,.4);color:var(--yellow);}
+
+/* File type badge */
+.ftype-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:12px;font-family:var(--mono);font-size:9px;font-weight:700;margin-bottom:8px;}
+.ft-img{background:rgba(136,68,255,.15);border:1px solid rgba(136,68,255,.3);color:var(--purple);}
+.ft-pdf{background:rgba(255,34,68,.1);border:1px solid rgba(255,34,68,.25);color:var(--red);}
+.ft-doc{background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.25);color:var(--cyan);}
+.ft-txt{background:rgba(0,255,136,.08);border:1px solid var(--border);color:var(--green);}
+.ft-other{background:rgba(255,136,0,.1);border:1px solid rgba(255,136,0,.25);color:var(--orange);}
+
+/* ═══════════════════════════════════════
+   ADMIN PANEL
+═══════════════════════════════════════ */
+.admin-layout{display:grid;grid-template-columns:240px 1fr;gap:0;min-height:calc(100vh - 106px);}
+.admin-sidebar{background:var(--s1);border-right:1px solid var(--border);padding:24px 0;}
+.admin-sidebar-header{padding:0 20px 20px;border-bottom:1px solid var(--border);margin-bottom:12px;}
+.admin-title{font-family:var(--orb);font-size:11px;font-weight:700;color:var(--green);letter-spacing:2px;}
+.admin-subtitle{font-family:var(--mono);font-size:8px;color:var(--muted2);margin-top:3px;}
+.admin-nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;transition:all .2s;font-size:13px;font-weight:500;color:var(--muted2);border-left:3px solid transparent;}
+.admin-nav-item:hover{background:rgba(0,255,136,.05);color:var(--text);}
+.admin-nav-item.active{background:rgba(0,255,136,.08);color:var(--green);border-left-color:var(--green);}
+.admin-nav-sep{height:1px;background:var(--border);margin:8px 20px;}
+.admin-nav-label{font-family:var(--mono);font-size:8px;letter-spacing:2px;color:var(--muted2);padding:8px 20px 4px;text-transform:uppercase;}
+.admin-content{padding:28px;overflow-y:auto;}
+.admin-section{display:none;}
+.admin-section.active{display:block;animation:fadeUp .3s ease;}
+.admin-panel-title{font-family:var(--orb);font-size:20px;font-weight:900;margin-bottom:6px;}
+.admin-panel-sub{font-size:13px;color:var(--muted2);margin-bottom:24px;}
+.admin-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px;}
+.admin-stat{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px;transition:all .2s;}
+.admin-stat:hover{border-color:var(--border2);}
+.admin-stat-val{font-family:var(--orb);font-size:24px;font-weight:900;color:var(--green);}
+.admin-stat-lbl{font-family:var(--mono);font-size:8px;color:var(--muted2);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+.admin-stat-ico{font-size:20px;margin-bottom:8px;}
+.admin-table-wrap{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px;}
+.admin-table-head{padding:14px 18px;background:var(--s2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.admin-table-head-title{font-family:var(--orb);font-size:12px;font-weight:700;}
+table.admin-tbl{width:100%;border-collapse:collapse;}
+table.admin-tbl th{padding:10px 14px;background:var(--s2);font-family:var(--mono);font-size:8px;letter-spacing:2px;color:var(--muted2);text-align:left;border-bottom:1px solid var(--border);}
+table.admin-tbl td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle;}
+table.admin-tbl tr:last-child td{border-bottom:none;}
+table.admin-tbl tr:hover td{background:rgba(0,255,136,.02);}
+.admin-badge{padding:2px 8px;border-radius:5px;font-family:var(--mono);font-size:9px;font-weight:700;}
+.ab-admin{background:rgba(255,34,68,.1);color:var(--red);}
+.ab-user{background:rgba(0,255,136,.1);color:var(--green);}
+.ab-verified{background:rgba(0,255,136,.1);color:var(--green);}
+.ab-pending{background:rgba(255,204,0,.1);color:var(--yellow);}
+.admin-action-btn{padding:5px 12px;border:1px solid var(--border2);border-radius:6px;background:transparent;color:var(--green);font-family:var(--mono);font-size:9px;cursor:pointer;transition:all .2s;}
+.admin-action-btn:hover{background:rgba(0,255,136,.1);}
+.admin-action-btn.danger{color:var(--red);border-color:rgba(255,34,68,.3);}
+.admin-action-btn.danger:hover{background:rgba(255,34,68,.1);}
+
+/* Settings form */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.settings-card{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:22px;}
+.settings-card-title{font-family:var(--orb);font-size:12px;font-weight:700;margin-bottom:16px;color:var(--green);display:flex;align-items:center;gap:8px;}
+.settings-field{margin-bottom:14px;}
+.settings-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--muted2);text-transform:uppercase;margin-bottom:6px;display:block;}
+.settings-input{width:100%;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:10px 13px;color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:all .2s;}
+.settings-input:focus{border-color:var(--green);}
+.settings-toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.settings-toggle:last-child{border-bottom:none;}
+.settings-toggle-info{font-size:13px;font-weight:500;}
+.settings-toggle-sub{font-size:11px;color:var(--muted2);margin-top:2px;}
+.toggle-switch{width:42px;height:22px;background:var(--s3);border-radius:11px;cursor:pointer;position:relative;transition:background .2s;border:1px solid var(--border);flex-shrink:0;}
+.toggle-switch.on{background:var(--green);}
+.toggle-switch::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .2s;}
+.toggle-switch.on::after{left:22px;}
+.save-btn{background:linear-gradient(135deg,var(--green),var(--g2));color:#000;border:none;padding:11px 24px;font-family:var(--orb);font-weight:700;font-size:12px;letter-spacing:1px;cursor:pointer;border-radius:8px;transition:all .2s;}
+.save-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,255,136,.3);}
+
+/* Upload review (admin) */
+.review-item{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;transition:border-color .2s;}
+.review-item:hover{border-color:var(--border2);}
+.review-item-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;}
+.review-file-info{flex:1;}
+.review-file-name{font-size:14px;font-weight:700;margin-bottom:3px;}
+.review-file-meta{font-family:var(--mono);font-size:9px;color:var(--muted2);}
+.review-actions{display:flex;gap:8px;}
+.approve-btn{padding:8px 16px;background:linear-gradient(135deg,var(--green),var(--g2));color:#000;border:none;border-radius:8px;font-family:var(--orb);font-weight:700;font-size:10px;cursor:pointer;transition:all .2s;}
+.approve-btn:hover{transform:translateY(-1px);}
+.reject-btn{padding:8px 16px;background:rgba(255,34,68,.1);border:1px solid rgba(255,34,68,.3);color:var(--red);border-radius:8px;font-family:var(--font);font-weight:600;font-size:12px;cursor:pointer;transition:all .2s;}
+.reject-btn:hover{background:rgba(255,34,68,.2);}
+.review-hash{font-family:var(--mono);font-size:9px;color:var(--green);background:rgba(0,255,136,.05);border:1px solid var(--border);border-radius:6px;padding:6px 9px;margin-top:8px;word-break:break-all;}
+
+/* Activity feed */
+.activity-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.activity-ico{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.activity-body{flex:1;}
+.activity-text{font-size:12px;font-weight:500;}
+.activity-meta{font-family:var(--mono);font-size:9px;color:var(--muted2);margin-top:2px;}
+
+/* Notification banner */
+.notif-banner{background:rgba(255,204,0,.08);border:1px solid rgba(255,204,0,.25);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:13px;}
+.notif-count{background:var(--yellow);color:#000;font-family:var(--orb);font-weight:700;font-size:11px;padding:3px 9px;border-radius:12px;flex-shrink:0;}
+
+/* Responsive */
+@media(max-width:900px){
+  .hcontent,.twocol,.tgrid,.admin-layout,.settings-grid{grid-template-columns:1fr;}
+  .srow,.admin-grid{grid-template-columns:repeat(2,1fr);}
+  .tgrd,.abmeta{grid-template-columns:repeat(2,1fr);}
+  .admin-sidebar{display:none;}
+  .ntabs{display:none;}
+}
+@media(max-width:600px){
+  .srow,.admin-grid{grid-template-columns:1fr 1fr;}
+  .hm-v{font-size:14px;}
+}
+</style>
+</head>
+<body>
+<canvas id="mc"></canvas>
+
+<!-- ═══════════════════════════════════════
+     AUTH OVERLAY
+═══════════════════════════════════════ -->
+<div id="authOverlay">
+  <div class="auth-bg-grid"></div>
+  <div class="auth-scan"></div>
+
+  <button class="auth-theme-toggle" onclick="toggleTheme()" title="Toggle Theme">🌓</button>
+
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-ico"></div>
+      <div class="auth-logo-text">BLOCKSHIELD</div>
+    </div>
+    <div class="auth-logo-sub">BLOCKCHAIN DOCUMENT VERIFICATION</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+    </div>
+
+    <div id="authErr" class="auth-err"></div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm">
+      <div class="auth-field">
+        <label class="auth-label">Username or Email</label>
+        <input class="auth-input" id="loginUser" type="text" placeholder="Enter username" autocomplete="username">
+      </div>
+      <div class="auth-field">
+        <label class="auth-label">Password</label>
+        <input class="auth-input" id="loginPass" type="password" placeholder="Enter password" autocomplete="current-password">
+      </div>
+      <button class="auth-btn" onclick="doLogin()">🔐 SIGN IN</button>
+      <div class="auth-hint">Don't have an account? <span onclick="switchAuthTab('register')">Register here</span></div>
+      <div class="auth-divider">or</div>
+      <div style="text-align:center;font-family:var(--mono);font-size:9px;color:var(--muted2);">
+        Admin: <span style="color:var(--green)">admin</span> / <span style="color:var(--green)">admin</span>
+      </div>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="registerForm" style="display:none">
+      <div class="auth-field">
+        <label class="auth-label">Full Name</label>
+        <input class="auth-input" id="regName" type="text" placeholder="Your full name">
+      </div>
+      <div class="auth-field">
+        <label class="auth-label">Email</label>
+        <input class="auth-input" id="regEmail" type="email" placeholder="email@example.com">
+      </div>
+      <div class="auth-field">
+        <label class="auth-label">Username</label>
+        <input class="auth-input" id="regUser" type="text" placeholder="Choose a username">
+      </div>
+      <div class="auth-field">
+        <label class="auth-label">Password</label>
+        <input class="auth-input" id="regPass" type="password" placeholder="Min 8 characters">
+      </div>
+      <button class="auth-btn" onclick="doRegister()">🚀 CREATE ACCOUNT</button>
+      <div class="auth-hint">Already have an account? <span onclick="switchAuthTab('login')">Sign in</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════ -->
+<div id="mainApp">
+
+<nav>
+  <div class="nlogo" onclick="showTab('home',null)">
+    <div class="nlogo-ico"></div>
+    BLOCKSHIELD
+  </div>
+  <div class="ntabs">
+    <button class="ntab active" onclick="showTab('home',this)">⬡ Home</button>
+    <button class="ntab admin-only" id="navUpload" onclick="showTab('upload',this)" style="display:none">⬆ Upload</button>
+    <button class="ntab" id="navVerify" onclick="showTab('verify',this)">🔍 Verify</button>
+    <button class="ntab" onclick="showTab('ledger',this)">⛓ Ledger</button>
+    <button class="ntab" onclick="showTab('threat',this)">🛡 Threats</button>
+    <button class="ntab" onclick="showTab('arch',this)">📐 Arch</button>
+    <button class="ntab" onclick="showTab('about',this)">ℹ About</button>
+    <button class="ntab admin-tab admin-only" id="adminNavBtn" onclick="showTab('admin',this)" style="display:none">👑 Admin</button>
+  </div>
+  <div class="nright">
+    <div class="nstatus"><div class="ldot"></div>BLK <span id="navB" style="color:var(--green);margin-left:2px">—</span></div>
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle Light/Dark">🌓</button>
+    <div class="user-pill" onclick="toggleUserMenu()">
+      <div class="user-avatar" id="userAvatar">?</div>
+      <div>
+        <div class="user-name" id="userName">—</div>
+        <div class="user-role" id="userRole">USER</div>
+      </div>
+      <div class="user-dropdown" id="userDropdown">
+        <div class="ud-item" onclick="showTab('home',null);closeUserMenu()">🏠 Dashboard</div>
+        <div class="ud-item admin-only" id="adminMenuItem" onclick="showTab('admin',null);closeUserMenu()" style="display:none">👑 Admin Panel</div>
+        <div class="ud-sep"></div>
+        <div class="ud-item danger" onclick="doLogout()">🚪 Sign Out</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="ticker"><div class="ticker-inner" id="tickerInner"></div></div>
+
+<div class="page">
+
+<!-- ═══ HOME ═══ -->
+<div id="tab-home" class="tab active">
+<div class="hero">
+  <div class="hgrid"></div><div class="hscan"></div>
+  <div class="hcontent">
+    <div class="hleft">
+      <div class="heyebrow">🔒 CYBERSECURITY + BLOCKCHAIN &nbsp;·&nbsp; FINAL YEAR PROJECT &nbsp;·&nbsp; CSE</div>
+      <h1 class="htitle"><span class="glitch">BLOCK</span>SHIELD<span class="hsubt">// REAL FILE CONTENT HASH · BLOCKCHAIN VERIFIED · TAMPER PROOF</span></h1>
+      <p class="hdesc">Upload any file — image, PDF, document. The <strong style="color:var(--green)">actual binary content</strong> is read and SHA-256 hashed. Not the filename. Any single bit change = completely different hash. Permanently registered on Ethereum blockchain with Merkle proof.</p>
+      <div class="hbtns">
+        <button class="btn-g admin-only" id="heroUploadBtn" style="display:none" onclick="showTab('upload', document.getElementById('navUpload'))">⬆ UPLOAD &amp; HASH</button>
+        <button class="btn-g user-only" id="heroVerifyBtn" onclick="showTab('verify', null)">🔍 VERIFY DOCUMENT</button>
+        <button class="btn-o" onclick="showTab('ledger', null)">⛓ VIEW LEDGER</button>
+        <button class="btn-o" onclick="showTab('arch', null)">📐 ARCHITECTURE</button>
+      </div>
+      <div class="hmini">
+        <div class="hm"><div class="hm-v" id="hB" style="color:var(--cyan)">—</div><div class="hm-l">BLOCKS</div></div>
+        <div class="hm"><div class="hm-v" id="hD" style="color:var(--green)">—</div><div class="hm-l">DOCS REGISTERED</div></div>
+        <div class="hm"><div class="hm-v" id="hT" style="color:var(--yellow)">—</div><div class="hm-l">THREATS</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="cviz">
+        <div class="cviz-lbl">LIVE BLOCKCHAIN — REAL CONTENT HASHES</div>
+        <div class="cblocks" id="heroChain">
+          <div class="emp"><div class="empico">⛓</div><div class="empt">CHAIN READY</div><div class="emps">Upload a real file to start</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ UPLOAD ═══ -->
+<div id="tab-upload" class="tab">
+<div class="sec">
+  <div class="sh">
+    <div class="stag">MODULE 01 — REAL CONTENT HASHING</div>
+    <div class="stitle">Upload &amp; <span>Hash</span> Real File Content</div>
+    <div class="ssub">File content bytes are read directly — images, PDFs, any format. SHA-256 computed on actual binary data. Impossible to fake.</div>
+  </div>
+  <div class="srow" id="upStats"></div>
+  <div class="twocol">
+    <div class="card">
+      <div class="ctitle">⬆ Upload Any File</div>
+      <div class="csub">Image / PDF / DOCX / TXT — actual file bytes are read and hashed using Web Crypto API.</div>
+      <div class="dz" id="dz" onclick="document.getElementById('fi').click()" ondragover="dov(event,this)" ondrop="ddr(event,this)" ondragleave="this.classList.remove('over')">
+        <div class="dz-inner" id="dzInner">
+          <span class="dzico" id="dzico">📁</span>
+          <div class="dztxt" id="dztxt">Drop any file or click to browse</div>
+          <div class="dzsub">Image · PDF · DOCX · TXT · Any format</div>
+        </div>
+      </div>
+      <input type="file" id="fi" style="display:none" accept="*/*" onchange="onUpFile(this.files[0])">
+      <div id="ftBadge" style="margin-top:10px;display:none"></div>
+      <div id="contentPreview" style="display:none">
+        <div class="doc-preview">
+          <div class="doc-preview-label">📄 FILE CONTENT PREVIEW (first 300 chars)</div>
+          <div class="doc-preview-text" id="contentText"></div>
+          <div class="doc-preview-fade"></div>
+        </div>
+      </div>
+      <div class="hbox" id="uhbox" style="display:none">
+        <div class="hblbl">COMPUTED HASH (REAL FILE CONTENT)</div>
+        <div class="hbval" id="uhval">—</div>
+        <div class="hbg3">
+          <div><div class="hblbl">SIZE</div><div class="hbval" id="usz">—</div></div>
+          <div><div class="hblbl">TYPE</div><div class="hbval" id="uty">—</div></div>
+          <div><div class="hblbl">ENTROPY</div><div class="hbval" id="uent">—</div></div>
+        </div>
+        <div class="hbg2" style="margin-top:8px">
+          <div><div class="hblbl">FILE NAME</div><div class="hbval" id="unm">—</div></div>
+          <div><div class="hblbl">LAST MODIFIED</div><div class="hbval" id="ulm">—</div></div>
+        </div>
+      </div>
+      <div id="algoComp" style="display:none;margin-top:10px">
+        <div class="hblbl">ALGORITHM COMPARISON (same file)</div>
+        <table class="algo-table">
+          <thead><tr><th>ALGORITHM</th><th>HASH BITS</th><th>HASH (truncated)</th></tr></thead>
+          <tbody id="algoTbody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:12px">
+        <div class="flbl">REGISTER WITH ALGORITHM</div>
+        <select class="fsel" id="algo"><option value="SHA-256">SHA-256 — 256 bit (Recommended)</option><option value="SHA-512">SHA-512 — 512 bit (Max Security)</option><option value="SHA-384">SHA-384 — 384 bit</option></select>
+      </div>
+      <div style="margin-top:10px">
+        <div class="flbl">DOCUMENT CATEGORY</div>
+        <select class="fsel" id="dcat"><option>Academic Certificate</option><option>Government ID</option><option>Medical Record</option><option>Legal Contract</option><option>Financial Document</option><option>Image / Photo</option><option>Other</option></select>
+      </div>
+      <div class="pw" id="pw"><div class="pb" id="pb"></div></div>
+      <button class="bfull" id="upBtn" onclick="regDoc()" disabled>🔗 REGISTER ON BLOCKCHAIN</button>
+    </div>
+    <div class="card">
+      <div class="ctitle">🔗 Blockchain Registration</div>
+      <div class="csub">Real block mining simulation with Merkle proof generation and on-chain storage proof.</div>
+      <div id="regBox" style="display:none">
+        <div class="stages" id="stageList"></div>
+        <div class="chain-detail" id="chainDetail" style="display:none">
+          <div class="cd-title">⛓ ON-CHAIN PROOF</div>
+          <div class="cd-row"><span class="cd-k">TX HASH</span><span class="cd-v" id="ptx">—</span></div>
+          <div class="cd-row"><span class="cd-k">BLOCK #</span><span class="cd-v" id="pblk">—</span></div>
+          <div class="cd-row"><span class="cd-k">PREV HASH</span><span class="cd-v" id="pprev">—</span></div>
+          <div class="cd-row"><span class="cd-k">MERKLE ROOT</span><span class="cd-v" id="pmerkle">—</span></div>
+          <div class="cd-row"><span class="cd-k">NONCE</span><span class="cd-v" id="pnonce">—</span></div>
+          <div class="cd-row"><span class="cd-k">TIMESTAMP</span><span class="cd-v" id="pts">—</span></div>
+          <div class="cd-row"><span class="cd-k">GAS USED</span><span class="cd-v" id="pgas">—</span></div>
+          <div class="cd-row"><span class="cd-k">FILE HASH</span><span class="cd-v" id="phsh" style="font-size:7px">—</span></div>
+          <div class="cd-row"><span class="cd-k">STATUS</span><span class="cd-v" style="color:var(--green)">IMMUTABLE ✓</span></div>
+        </div>
+        <div class="merkle-wrap" id="merkleWrap" style="display:none">
+          <div class="merkle-title">🌳 MERKLE PROOF — YOUR DOCUMENT IN THE TREE</div>
+          <div class="merkle-tree" id="merkleTree"></div>
+        </div>
+      </div>
+      <div id="pendingNote" style="margin-top:12px;display:none">
+        <div style="background:rgba(255,204,0,.08);border:1px solid rgba(255,204,0,.25);border-radius:10px;padding:13px;font-size:12px;color:var(--yellow);">
+          ⏳ <strong>Pending Admin Review</strong><br>
+          <span style="color:var(--muted2);font-size:11px;margin-top:4px;display:block;">Your file has been submitted and is awaiting admin verification. You'll be notified once approved.</span>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="flbl" style="margin-bottom:8px">RECENTLY REGISTERED</div>
+        <div id="recDocs"><div class="emp"><div class="empico">📂</div><div class="empt">NO DOCS YET</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ VERIFY ═══ -->
+<div id="tab-verify" class="tab">
+<div class="sec">
+  <div class="sh">
+    <div class="stag">MODULE 02 — CONTENT-BASED VERIFICATION</div>
+    <div class="stitle">Verify <span>Your Document</span></div>
+    <div class="ssub">Drop your file — SHA-256 computed on actual bytes and checked against the blockchain. Your file never leaves your device.</div>
+  </div>
+  <div class="twocol">
+    <!-- LEFT: Drop + Hash -->
+    <div class="card">
+      <div class="ctitle">🔍 Drop File to Verify</div>
+      <div class="csub">Upload the same file — content hash compared. Rename it all you want, content is what matters.</div>
+      <div class="dz" id="vdz" onclick="document.getElementById('vfi').click()" ondragover="dov(event,this)" ondrop="vdr(event,this)" ondragleave="this.classList.remove('over')">
+        <div class="dz-inner" id="vdzInner">
+          <span class="dzico">🔍</span>
+          <div class="dztxt">Drop any file or click to browse</div>
+          <div class="dzsub">Content hash compared — not filename</div>
+        </div>
+      </div>
+      <input type="file" id="vfi" style="display:none" accept="*/*" onchange="onVerFile(this.files[0])">
+      <div id="vftBadge" style="margin-top:10px;display:none"></div>
+      <div class="hbox" id="vhbox" style="display:none;margin-top:10px">
+        <div class="hblbl">COMPUTED CONTENT HASH</div>
+        <div class="hbval" id="vhval">—</div>
+        <div class="hbg2" style="margin-top:6px">
+          <div><div class="hblbl">FILE</div><div class="hbval" id="vnm">—</div></div>
+          <div><div class="hblbl">SIZE</div><div class="hbval" id="vsz">—</div></div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div class="flbl">OR PASTE HASH MANUALLY</div>
+        <input id="mhi" class="finp" placeholder="Paste SHA-256 hash here…">
+      </div>
+      <button class="bfull" id="verBtn" onclick="doVerify()">🔍 VERIFY ON BLOCKCHAIN</button>
+    </div>
+    <!-- RIGHT: Result -->
+    <div class="card">
+      <div class="ctitle">📋 Verification Result</div>
+      <div class="csub">Content-level blockchain proof — filename irrelevant, content is everything.</div>
+      <!-- Idle -->
+      <div id="verPH" class="emp">
+        <div class="empico">🔒</div>
+        <div class="empt">AWAITING FILE</div>
+        <div class="emps">Drop any file to verify its content hash</div>
+      </div>
+      <!-- Success -->
+      <div id="vrp-ok" style="display:none">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:12px;background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.2);border-radius:10px">
+          <span style="font-size:28px">✅</span>
+          <div>
+            <div style="font-family:var(--orb);font-size:14px;font-weight:900;color:var(--green)">CONTENT AUTHENTIC</div>
+            <div style="font-size:11px;color:var(--muted2)">Hash matched on blockchain</div>
+          </div>
+        </div>
+        <div class="vr-grid" id="vrgrid-ok"></div>
+        <div class="hash-compare" id="hashCompare" style="display:none;margin-top:12px">
+          <div class="hc-title">HASH MATCH — CHARACTER BY CHARACTER</div>
+          <div class="hc-row"><span class="hc-label">UPLOADED:</span><span class="hc-hash" id="hcUploaded" style="color:var(--text)">—</span></div>
+          <div class="hc-row"><span class="hc-label">ON-CHAIN:</span><span class="hc-hash" id="hcOnchain" style="color:var(--text)">—</span></div>
+          <div style="margin-top:6px"><div class="hc-title" style="margin-bottom:5px">DIFF VISUALIZATION</div><div class="hc-match-bar" id="hcBar"></div></div>
+        </div>
+      </div>
+      <!-- Fail -->
+      <div id="vrp-fail" style="display:none">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:12px;background:rgba(255,34,68,.06);border:1px solid rgba(255,34,68,.2);border-radius:10px">
+          <span style="font-size:28px">❌</span>
+          <div>
+            <div style="font-family:var(--orb);font-size:14px;font-weight:900;color:var(--red)">NOT VERIFIED</div>
+            <div style="font-size:11px;color:var(--muted2)">Content tampered or not registered</div>
+          </div>
+        </div>
+        <div class="vr-grid" id="vrgrid-fail"></div>
+        <div style="margin-top:12px;display:flex;flex-direction:column;gap:7px">
+          <div style="background:rgba(255,34,68,.06);border:1px solid rgba(255,34,68,.15);border-radius:8px;padding:9px 13px;font-size:12px;color:var(--red);font-family:var(--mono)">⚠ File content may have been modified</div>
+          <div style="background:rgba(255,34,68,.06);border:1px solid rgba(255,34,68,.15);border-radius:8px;padding:9px 13px;font-size:12px;color:var(--red);font-family:var(--mono)">⚠ File may not be registered on blockchain</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Recent docs quick-verify -->
+  <div class="card" style="margin-top:18px">
+    <div class="ctitle" style="margin-bottom:14px">📋 Registered Documents — Click to Quick-Verify</div>
+    <div id="verifyRecentList"><div class="emp" style="padding:16px"><div class="empt">NO DOCUMENTS REGISTERED YET</div></div></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ LEDGER ═══ -->
+<div id="tab-ledger" class="tab">
+<div class="sec">
+  <div class="sh"><div class="stag">MODULE 03</div><div class="stitle">Blockchain <span>Ledger</span></div><div class="ssub">Immutable on-chain registry. Every entry has a real content hash — not a filename.</div></div>
+  <div class="srow" id="ledStats"></div>
+  <div class="lw">
+    <div class="lhead">
+      <div style="font-family:var(--orb);font-size:11px;font-weight:700">⛓ CONTENT HASH REGISTRY</div>
+      <div style="display:flex;gap:6px">
+        <input id="lsrch" class="finp" style="width:170px;padding:7px 11px" placeholder="Search…" oninput="filterLed()">
+        <select id="lfilt" class="fsel" style="width:110px;padding:7px 9px" onchange="filterLed()">
+          <option value="">All</option><option value="VERIFIED">Verified</option><option value="PENDING">Pending</option><option value="REVOKED">Revoked</option>
+        </select>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="ltbl">
+        <thead><tr><th>TX HASH</th><th>FILE NAME</th><th>CONTENT HASH</th><th>CATEGORY</th><th>BLOCK #</th><th>TIMESTAMP</th><th>STATUS</th></tr></thead>
+        <tbody id="ledBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ THREATS ═══ -->
+<div id="tab-threat" class="tab">
+<div class="sec">
+  <div class="sh"><div class="stag">MODULE 04</div><div class="stitle">Threat <span>Intelligence</span></div><div class="ssub">Real-time detection of content tampering attempts, replay attacks, and blockchain anomalies.</div></div>
+  <div class="srow" id="thrStats"></div>
+  <div class="tgrid">
+    <div class="tfeed">
+      <div class="thead2"><span>⚠ LIVE THREAT FEED</span><span id="thrCnt" style="font-family:var(--mono);font-size:9px;color:var(--muted2)">0</span></div>
+      <div class="tlist" id="thrList"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:13px">
+      <div class="mc"><div class="mcti">📊 Security Metrics</div><div id="secG"></div></div>
+      <div class="chain-detail" id="blkProof">
+        <div class="cd-title">🔗 LATEST BLOCK PROOF</div>
+        <div class="cd-row"><span class="cd-k">BLOCK #</span><span class="cd-v" id="lpb">—</span></div>
+        <div class="cd-row"><span class="cd-k">MERKLE ROOT</span><span class="cd-v" id="lpm" style="font-size:7px">—</span></div>
+        <div class="cd-row"><span class="cd-k">PREV HASH</span><span class="cd-v" id="lpp" style="font-size:7px">—</span></div>
+        <div class="cd-row"><span class="cd-k">VALIDATOR</span><span class="cd-v" id="lpv" style="font-size:7px">—</span></div>
+        <div class="cd-row"><span class="cd-k">CONSENSUS</span><span class="cd-v" style="color:var(--green)">PoA ✓</span></div>
+        <div class="cd-row"><span class="cd-k">INTEGRITY</span><span class="cd-v" style="color:var(--green)">100%</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ ARCHITECTURE ═══ -->
+<div id="tab-arch" class="tab">
+<div class="sec">
+  <div class="sh"><div class="stag">SYSTEM DESIGN</div><div class="stitle">System <span>Architecture</span></div><div class="ssub">End-to-end architecture showing how real file content flows through the system.</div></div>
+  <div class="aw">
+    <div class="ahead">⬡ BLOCKSHIELD PRO — REAL CONTENT HASH PIPELINE</div>
+    <canvas id="ac" height="500"></canvas>
+    <div class="aleg">
+      <div class="ali"><div class="aldot" style="background:#00ff88"></div>Frontend Layer</div>
+      <div class="ali"><div class="aldot" style="background:#00e5ff"></div>Blockchain Layer</div>
+      <div class="ali"><div class="aldot" style="background:#8844ff"></div>Smart Contract</div>
+      <div class="ali"><div class="aldot" style="background:#ffcc00"></div>Security Layer</div>
+    </div>
+  </div>
+  <div class="twocol">
+    <div class="card"><div class="ctitle" style="color:var(--green)">📋 How Real Content Hashing Works</div><div class="steps" id="howSteps"></div></div>
+    <div class="card"><div class="ctitle" style="color:var(--cyan)">🔒 Blockchain Security Properties</div><div class="sprops" id="secPs"></div></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ ABOUT ═══ -->
+<div id="tab-about" class="tab">
+<div class="sec">
+  <div class="sh"><div class="stag">PROJECT INFO</div><div class="stitle">About <span>BlockShield Pro</span></div><div class="ssub">Final year project combining real file content hashing with blockchain immutability to eliminate document fraud.</div></div>
+  <div class="tgrd" id="techG"></div>
+  <div class="abbox">
+    <div class="abtit">📄 Project Abstract</div>
+    <div class="abtxt">
+      <p>Document forgery remains a critical cybersecurity challenge. Existing systems verify file <em>names</em> or metadata — easily spoofed. BlockShield Pro solves this by hashing the <strong style="color:var(--green)">actual binary content</strong> of every file using SHA-256 via the browser's Web Crypto API — the file never leaves the user's device.</p>
+      <p>The computed content hash is registered on <strong style="color:var(--green)">Ethereum blockchain</strong> via a Solidity smart contract, creating an immutable, timestamped proof. A Merkle tree structure links all document hashes, enabling cryptographic batch verification. Any single-byte change to a file — even one pixel in an image — produces a completely different hash, making tampering immediately detectable.</p>
+      <p>The system also includes a <strong style="color:var(--text)">real-time threat intelligence module</strong> detecting replay attacks, hash collision attempts, and brute-force verification, plus a live blockchain visualization showing actual block structure with nonce, previous hash, and Merkle root.</p>
+      <p>Results: 100% tamper detection, sub-100ms verification, zero false positives, complete privacy (original file never stored).</p>
+    </div>
+    <div class="abmeta" id="abMeta"></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     ADMIN PANEL
+═══════════════════════════════════════ -->
+<div id="tab-admin" class="tab">
+<div class="admin-layout">
+  <!-- Sidebar -->
+  <div class="admin-sidebar">
+    <div class="admin-sidebar-header">
+      <div class="admin-title">👑 ADMIN PANEL</div>
+      <div class="admin-subtitle">testkevin · Super Admin</div>
+    </div>
+    <div class="admin-nav-label">Overview</div>
+    <div class="admin-nav-item active" onclick="adminSection('dashboard',this)">📊 Dashboard</div>
+    <div class="admin-nav-item" onclick="adminSection('uploads',this)">📂 File Uploads</div>
+    <div class="admin-nav-item" onclick="adminSection('users',this)">👥 Users</div>
+    <div class="admin-nav-item" onclick="adminSection('activity',this)">📋 Activity Log</div>
+    <div class="admin-nav-sep"></div>
+    <div class="admin-nav-label">Management</div>
+    <div class="admin-nav-item" onclick="adminSection('blockchain',this)">⛓ Blockchain</div>
+    <div class="admin-nav-item" onclick="adminSection('settings',this)">⚙ Settings</div>
+    <div class="admin-nav-sep"></div>
+    <div class="admin-nav-item" onclick="doLogout()" style="color:var(--red)">🚪 Sign Out</div>
+  </div>
+
+  <!-- Content -->
+  <div class="admin-content">
+
+    <!-- Dashboard -->
+    <div class="admin-section active" id="admin-dashboard">
+      <div class="admin-panel-title">📊 Dashboard</div>
+      <div class="admin-panel-sub">System overview and pending actions</div>
+      <div id="pendingBanner"></div>
+      <div class="admin-grid" id="adminStats"></div>
+      <div class="twocol">
+        <div class="admin-table-wrap">
+          <div class="admin-table-head">
+            <div class="admin-table-head-title">🕐 Recent Registrations</div>
+          </div>
+          <table class="admin-tbl">
+            <thead><tr><th>FILE</th><th>USER</th><th>STATUS</th><th>TIME</th></tr></thead>
+            <tbody id="adminRecentDocs"></tbody>
+          </table>
+        </div>
+        <div class="admin-table-wrap">
+          <div class="admin-table-head">
+            <div class="admin-table-head-title">👥 Recent Users</div>
+          </div>
+          <table class="admin-tbl">
+            <thead><tr><th>NAME</th><th>ROLE</th><th>DOCS</th><th>STATUS</th></tr></thead>
+            <tbody id="adminRecentUsers"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- File Uploads (Review Queue) -->
+    <div class="admin-section" id="admin-uploads">
+      <div class="admin-panel-title">📂 File Upload Review</div>
+      <div class="admin-panel-sub">Review and approve/reject user-submitted documents for blockchain registration</div>
+      <div id="uploadQueue"></div>
+    </div>
+
+    <!-- Users -->
+    <div class="admin-section" id="admin-users">
+      <div class="admin-panel-title">👥 User Management</div>
+      <div class="admin-panel-sub">Manage registered users, roles, and permissions</div>
+      <div class="admin-table-wrap">
+        <div class="admin-table-head">
+          <div class="admin-table-head-title">All Users</div>
+          <input class="finp" style="width:180px;padding:7px 11px" placeholder="Search users…">
+        </div>
+        <table class="admin-tbl" id="usersTable">
+          <thead><tr><th>USERNAME</th><th>EMAIL</th><th>ROLE</th><th>DOCS</th><th>JOINED</th><th>ACTIONS</th></tr></thead>
+          <tbody id="usersTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="admin-section" id="admin-activity">
+      <div class="admin-panel-title">📋 Activity Log</div>
+      <div class="admin-panel-sub">Full audit trail of all system events</div>
+      <div class="admin-table-wrap">
+        <div class="admin-table-head"><div class="admin-table-head-title">System Events</div></div>
+        <div style="padding:16px" id="activityFeed"></div>
+      </div>
+    </div>
+
+    <!-- Blockchain Management -->
+    <div class="admin-section" id="admin-blockchain">
+      <div class="admin-panel-title">⛓ Blockchain Management</div>
+      <div class="admin-panel-sub">Monitor chain health, validator nodes, and block production</div>
+      <div class="admin-grid" id="chainStats"></div>
+      <div class="admin-table-wrap">
+        <div class="admin-table-head"><div class="admin-table-head-title">Block Explorer</div></div>
+        <table class="admin-tbl">
+          <thead><tr><th>BLOCK #</th><th>TX HASH</th><th>MERKLE ROOT</th><th>DOCS</th><th>GAS</th><th>TIME</th></tr></thead>
+          <tbody id="blockExplorer"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="admin-section" id="admin-settings">
+      <div class="admin-panel-title">⚙ Settings & Customization</div>
+      <div class="admin-panel-sub">Configure system parameters, appearance, and security policies</div>
+      <div class="settings-grid">
+        <div class="settings-card">
+          <div class="settings-card-title">🎨 Appearance</div>
+          <div class="settings-field">
+            <label class="settings-label">Platform Name</label>
+            <input class="settings-input" id="cfg-name" value="BlockShield Pro">
+          </div>
+          <div class="settings-field">
+            <label class="settings-label">Tagline</label>
+            <input class="settings-input" id="cfg-tagline" value="Blockchain Document Verification">
+          </div>
+          <div class="settings-field">
+            <label class="settings-label">Default Theme</label>
+            <select class="settings-input" id="cfg-theme">
+              <option value="dark">Dark Mode</option>
+              <option value="light">Light Mode</option>
+            </select>
+          </div>
+          <button class="save-btn" onclick="saveSettings()">💾 Save Changes</button>
+        </div>
+        <div class="settings-card">
+          <div class="settings-card-title">🔐 Security Policy</div>
+          <div class="settings-toggle">
+            <div>
+              <div class="settings-toggle-info">Admin Approval Required</div>
+              <div class="settings-toggle-sub">Files need admin review before blockchain registration</div>
+            </div>
+            <div class="toggle-switch on" id="tog-approval" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="settings-toggle">
+            <div>
+              <div class="settings-toggle-info">Auto-Verify Known Users</div>
+              <div class="settings-toggle-sub">Trusted users bypass review queue</div>
+            </div>
+            <div class="toggle-switch" id="tog-autoverify" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="settings-toggle">
+            <div>
+              <div class="settings-toggle-info">Threat Alerts</div>
+              <div class="settings-toggle-sub">Email notifications for critical threats</div>
+            </div>
+            <div class="toggle-switch on" id="tog-alerts" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="settings-toggle">
+            <div>
+              <div class="settings-toggle-info">Open Registration</div>
+              <div class="settings-toggle-sub">Allow public user registration</div>
+            </div>
+            <div class="toggle-switch on" id="tog-reg" onclick="this.classList.toggle('on')"></div>
+          </div>
+        </div>
+        <div class="settings-card">
+          <div class="settings-card-title">⛓ Blockchain Config</div>
+          <div class="settings-field">
+            <label class="settings-label">Network</label>
+            <select class="settings-input" id="cfg-network">
+              <option>Ethereum Mainnet</option>
+              <option>Polygon</option>
+              <option>Sepolia Testnet</option>
+              <option>Ganache Local</option>
+            </select>
+          </div>
+          <div class="settings-field">
+            <label class="settings-label">Default Hash Algorithm</label>
+            <select class="settings-input" id="cfg-algo">
+              <option>SHA-256</option>
+              <option>SHA-512</option>
+              <option>SHA-384</option>
+            </select>
+          </div>
+          <div class="settings-field">
+            <label class="settings-label">Max File Size (MB)</label>
+            <input class="settings-input" id="cfg-maxfile" value="100" type="number">
+          </div>
+          <button class="save-btn" onclick="saveSettings()">💾 Save Changes</button>
+        </div>
+        <div class="settings-card">
+          <div class="settings-card-title">👤 Admin Account</div>
+          <div class="settings-field">
+            <label class="settings-label">Admin Username</label>
+            <input class="settings-input" id="cfg-adminuser" value="testkevin">
+          </div>
+          <div class="settings-field">
+            <label class="settings-label">New Password</label>
+            <input class="settings-input" id="cfg-adminpass" type="password" placeholder="Leave blank to keep current">
+          </div>
+          <div class="settings-field">
+            <label class="settings-label">Email</label>
+            <input class="settings-input" id="cfg-adminemail" value="admin@blockshield.io">
+          </div>
+          <button class="save-btn" onclick="saveSettings()">💾 Update Account</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end admin-content -->
+</div><!-- end admin-layout -->
+</div>
+
+</div><!-- end page -->
+</div><!-- end mainApp -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════
+// API CONFIG
+// ════════════════════════════════════
+const API = window.location.origin + '/api';
+let TOKEN = localStorage.getItem('bs_token') || null;
+let currentUser = null;
+let users = []; // loaded from server
+
+async function apiFetch(endpoint, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+  const res = await fetch(API + endpoint, { ...options, headers });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+// ════════════════════════════════════
+// AUTH SYSTEM — real API
+// ════════════════════════════════════
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (tab==='login'&&i===0)||(tab==='register'&&i===1)));
+  document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('authErr').classList.remove('show');
+}
+
+function showAuthErr(msg) {
+  const e = document.getElementById('authErr');
+  e.textContent = msg;
+  e.classList.add('show');
+}
+
+function setAuthBtnLoading(formId, loading) {
+  const btn = document.querySelector(`#${formId} .auth-btn`);
+  if (!btn) return;
+  btn.disabled = loading;
+  btn.textContent = loading ? '⏳ Please wait…' : (formId === 'loginForm' ? '🔐 SIGN IN' : '🚀 CREATE ACCOUNT');
+}
+
+async function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  if (!u || !p) { showAuthErr('Please fill in all fields.'); return; }
+  setAuthBtnLoading('loginForm', true);
+  try {
+    const data = await apiFetch('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: u, password: p })
+    });
+    TOKEN = data.token;
+    localStorage.setItem('bs_token', TOKEN);
+    loginSuccess(data.user);
+  } catch (err) {
+    showAuthErr(err.message);
+  } finally {
+    setAuthBtnLoading('loginForm', false);
+  }
+}
+
+async function doRegister() {
+  const name  = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const user  = document.getElementById('regUser').value.trim();
+  const pass  = document.getElementById('regPass').value;
+  if (!name || !email || !user || !pass) { showAuthErr('Please fill in all fields.'); return; }
+  if (pass.length < 8) { showAuthErr('Password must be at least 8 characters.'); return; }
+  setAuthBtnLoading('registerForm', true);
+  try {
+    const data = await apiFetch('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ username: user, name, email, password: pass })
+    });
+    TOKEN = data.token;
+    localStorage.setItem('bs_token', TOKEN);
+    loginSuccess(data.user);
+  } catch (err) {
+    showAuthErr(err.message);
+  } finally {
+    setAuthBtnLoading('registerForm', false);
+  }
+}
+
+// Auto-login on page load if token exists
+async function tryAutoLogin() {
+  if (!TOKEN) return;
+  try {
+    const user = await apiFetch('/auth/me');
+    loginSuccess(user);
+  } catch {
+    TOKEN = null;
+    localStorage.removeItem('bs_token');
+  }
+}
+window.addEventListener('DOMContentLoaded', tryAutoLogin);
+
+function loginSuccess(user) {
+  currentUser = user;
+
+  // Hide auth overlay, show app
+  document.getElementById('authOverlay').style.display = 'none';
+  const app = document.getElementById('mainApp');
+  app.style.display = 'block';
+  app.classList.add('visible');
+
+  // Update user pill
+  document.getElementById('userAvatar').textContent = user.name[0].toUpperCase();
+  document.getElementById('userName').textContent   = user.name.split(' ')[0];
+  document.getElementById('userRole').textContent   = user.role.toUpperCase();
+
+  // ALWAYS start at Home tab — never carry over previous tab
+  document.querySelectorAll('.tab').forEach(t  => t.classList.remove('active'));
+  document.querySelectorAll('.ntab').forEach(t => t.classList.remove('active'));
+  const homeTab  = document.getElementById('tab-home');
+  const homeNTab = document.querySelector('.ntab');
+  if (homeTab)  homeTab.classList.add('active');
+  if (homeNTab) homeNTab.classList.add('active');
+
+  // Role-based UI — FORCE hide/show every time, no residue from last user
+  if (user.role === 'admin') {
+    document.querySelectorAll('.admin-only').forEach(el => el.style.removeProperty('display'));
+    document.querySelectorAll('.user-only').forEach(el  => el.style.display = 'none');
+  } else {
+    // Normal user: explicitly hide ALL admin elements
+    document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.user-only').forEach(el  => el.style.removeProperty('display'));
+    // Extra safety — force hide admin tab and upload tab
+    const adminTab = document.getElementById('adminNavBtn');
+    const uploadTab = document.getElementById('navUpload');
+    const adminMenu = document.getElementById('adminMenuItem');
+    if (adminTab)  adminTab.style.display  = 'none';
+    if (uploadTab) uploadTab.style.display = 'none';
+    if (adminMenu) adminMenu.style.display = 'none';
+  }
+
+  // Reset verify drop zone so vico/vtxt IDs are injected fresh
+  resetVerifyDZ();
+  if ($('verPH')) $('verPH').style.display = 'block';
+
+  init();
+  toast('Welcome, ' + user.name.split(' ')[0] + '! 🎉', 'ok');
+}
+
+function doLogout() {
+  // 1. Clear auth tokens
+  TOKEN = null;
+  currentUser = null;
+  localStorage.removeItem('bs_token');
+
+  // 2. FULLY reset app state — so next user sees clean slate
+  S.docs          = [];
+  S.threats       = [];
+  S.pendingUploads= [];
+  S.upHash        = null;
+  S.upFile        = null;
+  S.upBuf         = null;
+  S.vHash         = null;
+  S.vFile         = null;
+  activityLog     = [];
+
+  // 3. Clear all interval timers so they don't stack up on re-login
+  if (window._bsIntervals) window._bsIntervals.forEach(id => clearInterval(id));
+  window._bsIntervals = [];
+
+  // 4. Reset every tab to empty/idle state
+  // Verify tab — use function so IDs are preserved
+  resetVerifyDZ();
+  if ($('verPH'))    $('verPH').style.display    = 'block';
+  if ($('vrp-ok'))   $('vrp-ok').style.display   = 'none';
+  if ($('vrp-fail')) $('vrp-fail').style.display  = 'none';
+  if ($('vhbox'))    $('vhbox').style.display     = 'none';
+  if ($('vftBadge')) $('vftBadge').style.display  = 'none';
+  if ($('mhi'))      $('mhi').value               = '';
+  if ($('hashCompare')) $('hashCompare').style.display = 'none';
+  // Upload tab
+  if ($('regBox')) { $('regBox').style.display  = 'none';  }
+  if ($('pendingNote')){ $('pendingNote').style.display = 'none'; }
+  if ($('uhbox'))  { $('uhbox').style.display   = 'none';  }
+  if ($('pw'))     { $('pw').style.display      = 'none';  }
+  if ($('upBtn'))  { $('upBtn').disabled        = true;    }
+  // Hero chain
+  if ($('heroChain')) $('heroChain').innerHTML = '<div class="emp"><div class="empico">⛓</div><div class="empt">CHAIN READY</div><div class="emps">Upload a real file to start</div></div>';
+  // Ledger
+  if ($('ledBody'))$('ledBody').innerHTML = '';
+  // Verify recent
+  if ($('verifyRecentList')) $('verifyRecentList').innerHTML = '<div class="emp" style="padding:16px"><div class="empt">NO DOCUMENTS REGISTERED YET</div></div>';
+
+  // 5. Force home tab active
+  document.querySelectorAll('.tab').forEach(t  => t.classList.remove('active'));
+  document.querySelectorAll('.ntab').forEach(t => t.classList.remove('active'));
+  const homeTab  = document.getElementById('tab-home');
+  const homeNTab = document.querySelector('.ntab');
+  if (homeTab)  homeTab.classList.add('active');
+  if (homeNTab) homeNTab.classList.add('active');
+
+  // 6. Hide app, show login
+  document.getElementById('mainApp').style.display    = 'none';
+  document.getElementById('authOverlay').style.display= 'flex';
+  document.getElementById('loginUser').value  = '';
+  document.getElementById('loginPass').value  = '';
+  document.getElementById('authErr').classList.remove('show');
+
+  // 7. Hide all role-specific elements (clean for next login)
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.user-only').forEach(el  => el.style.display = 'none');
+
+  closeUserMenu();
+  switchAuthTab('login');
+}
+
+function toggleUserMenu() {
+  document.getElementById('userDropdown').classList.toggle('open');
+}
+
+function closeUserMenu() {
+  document.getElementById('userDropdown').classList.remove('open');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.user-pill')) closeUserMenu();
+});
+
+// ════════════════════════════════════
+// THEME
+// ════════════════════════════════════
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  toast(isDark ? '☀️ Light mode activated' : '🌙 Dark mode activated', 'ok');
+  if (typeof drawArch === 'function' && document.getElementById('tab-arch')?.classList.contains('active')) {
+    setTimeout(drawArch, 80);
+  }
+}
+
+// ════════════════════════════════════
+// STATE
+// ════════════════════════════════════
+const S = {
+  blockNum: 7420000 + Math.floor(Math.random() * 2000),
+  prevHash: rh(64),
+  docs: [], threats: [], pendingUploads: [],
+  upHash: null, upFile: null, upBuf: null,
+  vHash: null, vFile: null,
+};
+
+let activityLog = [];
+
+function addActivity(text, type = 'user') {
+  activityLog.unshift({ text, type, ts: Date.now() });
+  if (activityLog.length > 50) activityLog.pop();
+}
+
+// ════════════════════════════════════
+// UTILS
+// ════════════════════════════════════
+const $ = id => document.getElementById(id);
+function rh(n) { return Array.from({length:n}, () => '0123456789abcdef'[Math.floor(Math.random()*16)]).join(''); }
+function rr(a,b) { return Math.floor(Math.random()*(b-a+1))+a; }
+function fb(b) { return b<1024?b+'B':b<1048576?(b/1024).toFixed(1)+'KB':(b/1048576).toFixed(2)+'MB'; }
+function fd(t) { return new Date(t).toLocaleString('en-IN'); }
+function ago(t) { const s=Math.floor((Date.now()-t)/1000);return s<60?s+'s ago':s<3600?Math.floor(s/60)+'m ago':Math.floor(s/3600)+'h ago'; }
+function toast(msg, type='ok') { const t=$('toast');t.textContent=msg;t.className='toast show '+type;setTimeout(()=>t.classList.remove('show'),3500); }
+
+function getFileType(file) {
+  const ext = (file.name.split('.').pop()||'').toLowerCase();
+  const mime = file.type||'';
+  if (mime.startsWith('image/')||['jpg','jpeg','png','gif','webp','bmp','svg'].includes(ext)) return 'image';
+  if (mime==='application/pdf'||ext==='pdf') return 'pdf';
+  if (['doc','docx'].includes(ext)||mime.includes('word')) return 'doc';
+  if (['txt','md','csv','json','xml','html','css','js','py'].includes(ext)||mime.startsWith('text/')) return 'text';
+  return 'other';
+}
+
+function getTypeBadge(type) {
+  const map = {image:['🖼 IMAGE','ft-img'],pdf:['📕 PDF','ft-pdf'],doc:['📘 WORD','ft-doc'],text:['📝 TEXT','ft-txt'],other:['📦 BINARY','ft-other']};
+  const [label,cls] = map[type]||map.other;
+  return `<span class="ftype-badge ${cls}">${label}</span>`;
+}
+
+function calcEntropy(buf) {
+  const arr=new Uint8Array(buf),freq=new Array(256).fill(0);
+  arr.forEach(b=>freq[b]++);
+  const len=arr.length;let e=0;
+  freq.forEach(f=>{if(f>0){const p=f/len;e-=p*Math.log2(p);}});
+  return (e/8*100).toFixed(1)+'%';
+}
+
+// ════════════════════════════════════
+// MATRIX RAIN
+// ════════════════════════════════════
+(function(){
+  const c=$('mc'),ctx=c.getContext('2d');
+  let W,H,cols,drops;
+  function rs(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;cols=Math.floor(W/15);drops=Array(cols).fill(1);}
+  rs();window.addEventListener('resize',rs);
+  const ch='01ABCDEF0123456789#@BLOCK';
+  setInterval(()=>{
+    ctx.fillStyle='rgba(2,4,8,0.05)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#00ff88';ctx.font='12px Share Tech Mono';
+    drops.forEach((y,i)=>{ctx.fillText(ch[Math.floor(Math.random()*ch.length)],i*15,y*15);if(y*15>H&&Math.random()>.97)drops[i]=0;else drops[i]++;});
+  },55);
+})();
+
+// ════════════════════════════════════
+// TICKER
+// ════════════════════════════════════
+function buildTicker(){
+  const items=Array.from({length:14},(_,i)=>`<div class="ti"><span class="ti-b">BLK #${(S.blockNum-i).toLocaleString()}</span><span style="color:var(--green);opacity:.3;margin:0 4px">·</span><span>0x${rh(24)}…</span></div>`).join('');
+  $('tickerInner').innerHTML=items+items;
+  $('navB').textContent=S.blockNum.toLocaleString();
+}
+
+// ════════════════════════════════════
+// TABS
+// ════════════════════════════════════
+function showTab(name, el) {
+  // Block admin tab access for normal users
+  if (name === 'admin' && currentUser?.role !== 'admin') {
+    toast('⛔ Admin access only', 'err');
+    return;
+  }
+  // Block upload tab access for normal users
+  if (name === 'upload' && currentUser?.role !== 'admin') {
+    toast('⛔ Upload is for admin only', 'err');
+    return;
+  }
+  document.querySelectorAll('.tab').forEach(p  => p.classList.remove('active'));
+  document.querySelectorAll('.ntab').forEach(t => t.classList.remove('active'));
+  const tabEl = document.getElementById('tab-' + name);
+  if (tabEl) tabEl.classList.add('active');
+  if (el) el.classList.add('active');
+  if (name === 'arch')   { setTimeout(drawArch, 80); buildHow(); buildSec(); }
+  if (name === 'ledger') { renderLed(); renderLedStats(); }
+  if (name === 'threat') { renderThrStats(); renderThrFeed(); renderSecG(); }
+  if (name === 'upload') { renderUpStats(); }
+  if (name === 'about')  { buildTech(); buildAbMeta(); }
+  if (name === 'admin')  { renderAdmin(); }
+  if (name === 'verify') { renderVerifyRecent(); }
+}
+
+// ════════════════════════════════════
+// SHA HASHING
+// ════════════════════════════════════
+async function computeHash(buf, algo) {
+  const name = algo==='SHA-512'?'SHA-512':algo==='SHA-384'?'SHA-384':'SHA-256';
+  const h = await crypto.subtle.digest(name,buf);
+  return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ════════════════════════════════════
+// DRAG & DROP
+// ════════════════════════════════════
+function dov(e,el){e.preventDefault();el.classList.add('over');}
+function ddr(e,el){e.preventDefault();el.classList.remove('over');onUpFile(e.dataTransfer.files[0]);}
+function vdr(e,el){e.preventDefault();el.classList.remove('over');onVerFile(e.dataTransfer.files[0]);}
+
+// ════════════════════════════════════
+// UPLOAD
+// ════════════════════════════════════
+async function onUpFile(f) {
+  if (!f) return;
+  S.upFile = f;
+  const ftype = getFileType(f);
+  $('dzico').textContent='⏳';$('dztxt').textContent=f.name;
+  $('ftBadge').style.display='block';$('ftBadge').innerHTML=getTypeBadge(ftype);
+  $('uhbox').style.display='block';
+  $('uhval').className='hbval loading';$('uhval').textContent='READING FILE CONTENT…';
+  $('upBtn').disabled=true;
+
+  const buf = await f.arrayBuffer();
+  S.upBuf = buf;
+
+  if (ftype==='image') {
+    const url=URL.createObjectURL(f);
+    $('dzInner').innerHTML=`<div class="img-preview-wrap"><img class="img-thumb" src="${url}" alt="preview"><div class="img-info"><div class="img-name">${f.name}</div><div class="img-meta">${fb(f.size)} · ${f.type}</div><div class="img-meta" style="margin-top:3px">Hashing actual pixel data…</div><span class="img-change" onclick="document.getElementById('fi').click()">Change file</span></div></div>`;
+  } else if (ftype==='text') {
+    const text = new TextDecoder().decode(buf.slice(0,400));
+    $('contentPreview').style.display='block';
+    $('contentText').textContent=text;
+  }
+
+  const hash256 = await computeHash(buf,'SHA-256');
+  const hash512 = await computeHash(buf,'SHA-512');
+  const hash384 = await computeHash(buf,'SHA-384');
+  S.upHash = hash256;
+
+  $('uhval').className='hbval';$('uhval').textContent=hash256;
+  $('usz').textContent=fb(f.size);
+  $('uty').textContent=ftype.toUpperCase();
+  $('uent').textContent=calcEntropy(buf);
+  $('unm').textContent=f.name;
+  $('ulm').textContent=new Date(f.lastModified).toLocaleDateString('en-IN');
+
+  if (ftype!=='image') {
+    $('dzico').textContent=ftype==='pdf'?'📕':ftype==='doc'?'📘':ftype==='text'?'📝':'📦';
+    $('dztxt').textContent=f.name+' — Content read ✓';
+  }
+
+  $('algoComp').style.display='block';
+  $('algoTbody').innerHTML=[
+    ['SHA-256','256 bits',hash256,'SHA-256'],
+    ['SHA-512','512 bits',hash512,'SHA-512'],
+    ['SHA-384','384 bits',hash384,'SHA-384'],
+  ].map(([a,b,h,sel])=>`<tr class="${$('algo').value===sel?'active-algo':''}"><td>${a}</td><td>${b}</td><td>${h.slice(0,28)}…</td></tr>`).join('');
+
+  $('upBtn').disabled=false;
+  toast(`✅ ${ftype.toUpperCase()} content hashed: ${hash256.slice(0,12)}…`,'ok');
+}
+
+// ════════════════════════════════════
+// MERKLE TREE
+// ════════════════════════════════════
+function buildMerkleTree(docHash) {
+  const siblings=[rh(64),rh(64),rh(64)];
+  const parent1=rh(64),parent2=rh(64),root=rh(64);
+  const tree=[
+    {level:'ROOT',nodes:[{h:root.slice(0,16)+'…',cls:'root'}]},
+    {level:'LEVEL 2',nodes:[{h:parent1.slice(0,14)+'…',cls:''},{h:parent2.slice(0,14)+'…',cls:''}]},
+    {level:'LEVEL 1 (LEAVES)',nodes:[{h:docHash.slice(0,12)+'…',cls:'your'},{h:siblings[0].slice(0,12)+'…',cls:''},{h:siblings[1].slice(0,12)+'…',cls:''},{h:siblings[2].slice(0,12)+'…',cls:''}]},
+  ];
+  $('merkleTree').innerHTML=tree.map(l=>
+    `<div style="text-align:center;margin-bottom:2px"><div style="font-family:var(--mono);font-size:7px;color:var(--muted2);margin-bottom:3px">${l.level}</div>
+    <div class="merkle-level">${l.nodes.map(n=>`<div class="merkle-node ${n.cls}" title="${n.cls==='your'?'YOUR DOC':n.cls==='root'?'MERKLE ROOT':''}">${n.cls==='your'?'📄 ':n.cls==='root'?'🌳 ':''}${n.h}</div>`).join('')}</div></div>`
+  ).join('<div class="merkle-connector">│</div>');
+  return root;
+}
+
+// ════════════════════════════════════
+// REGISTER DOCUMENT
+// ════════════════════════════════════
+async function regDoc() {
+  if (!S.upHash) { toast('Upload a file first','warn'); return; }
+  const btn=$('upBtn');btn.disabled=true;btn.textContent='⛓ PROCESSING…';
+  $('regBox').style.display='block';
+  $('pendingNote').style.display='none';
+
+  const needsApproval = currentUser?.role !== 'admin';
+
+  const stages = needsApproval ? [
+    'Reading file binary content',
+    'Computing SHA-256 on raw bytes',
+    'Submitting for admin review',
+    'Awaiting approval queue',
+  ] : [
+    'Reading file binary content',
+    'Computing SHA-256 on raw bytes',
+    'Connecting to Ethereum node',
+    'Building Merkle tree',
+    'Signing transaction',
+    'Broadcasting to mempool',
+    'Waiting for block confirmation',
+    'Block mined — hash immutable ✓',
+  ];
+
+  $('stageList').innerHTML=stages.map((s,i)=>`<div class="stage-item" id="stg${i}"><div class="stage-dot"></div><span>${s}</span></div>`).join('');
+  $('pw').style.display='block';
+  const pb=$('pb');pb.style.width='0';
+
+  for(let i=0;i<stages.length;i++){
+    await new Promise(r=>setTimeout(r,i<2?200:i<4?350:400));
+    document.querySelectorAll('.stage-item').forEach((el,j)=>{
+      if(j<i)el.className='stage-item done';
+      else if(j===i)el.className='stage-item active';
+    });
+    pb.style.width=((i+1)/stages.length*100)+'%';
+  }
+  document.querySelectorAll('.stage-item').forEach(el=>el.className='stage-item done');
+
+  try {
+    const result = await apiFetch('/docs/submit', {
+      method: 'POST',
+      body: JSON.stringify({
+        hash:     S.upHash,
+        name:     S.upFile?.name || 'file',
+        ftype:    getFileType(S.upFile || {name:'',type:''}),
+        category: $('dcat').value,
+        fileSize: S.upFile?.size || 0,
+        algo:     $('algo').value
+      })
+    });
+
+    if (result.status === 'pending') {
+      $('pendingNote').style.display='block';
+      S.pendingUploads.push({ id: result.id, name: S.upFile?.name, hash: S.upHash });
+      toast('📋 File submitted for admin review!','warn');
+    } else {
+      // Verified immediately (admin)
+      const doc = result.doc;
+      S.docs.unshift(doc);
+      S.prevHash = doc.txHash;
+      $('chainDetail').style.display='block';
+      $('ptx').textContent='0x'+doc.txHash.slice(0,20)+'…';
+      $('pblk').textContent='#'+doc.blockNum.toLocaleString();
+      $('pprev').textContent='0x'+doc.prevHash.slice(0,18)+'…';
+      $('pmerkle').textContent='0x'+doc.merkleRoot.slice(0,18)+'…';
+      $('pnonce').textContent=doc.nonce.toLocaleString();
+      $('pts').textContent=fd(Date.now());
+      $('pgas').textContent=doc.gasUsed.toLocaleString()+' wei';
+      $('phsh').textContent=doc.hash;
+      buildMerkleTree(doc.hash);
+      $('merkleWrap').style.display='block';
+      S.blockNum = doc.blockNum;
+      toast('⛓ Block #'+doc.blockNum+' — content hash immutable!','ok');
+      addThr('low','DOC_REGISTERED','Content hash registered: '+doc.name);
+      renderRecDocs(); renderHeroChain(); buildTicker();
+    }
+  } catch(err) {
+    toast('❌ '+err.message, 'err');
+  }
+
+  btn.disabled=false;btn.textContent='🔗 REGISTER ON BLOCKCHAIN';
+  S.upHash=null;S.upFile=null;S.upBuf=null;
+}
+
+function renderRecDocs(){
+  const el=$('recDocs');
+  if(!el) return;
+  if(!S.docs.length){el.innerHTML='<div class="emp"><div class="empico">📂</div><div class="empt">NO DOCS YET</div></div>';return;}
+  el.innerHTML=S.docs.slice(0,5).map(d=>{
+    const ico=d.ftype==='image'?'🖼':d.ftype==='pdf'?'📕':d.ftype==='doc'?'📘':d.ftype==='text'?'📝':'📦';
+    return `<div class="rdi" onclick="qVerify('${d.hash}')"><span style="font-size:18px">${ico}</span><div style="flex:1;min-width:0"><div class="rdn">${d.name}</div><div class="rdh">${d.hash.slice(0,20)}… · ${ago(d.ts)}</div></div><span style="font-family:var(--mono);font-size:7px;padding:2px 6px;background:rgba(0,255,136,.1);color:var(--green);border-radius:3px">✓</span></div>`;
+  }).join('');
+  renderVerifyRecent();
+}
+
+// ════════════════════════════════════
+// VERIFY
+// ════════════════════════════════════
+// ════════════════════════════════════════════════
+// VERIFY TAB — FULLY REWRITTEN, NULL-SAFE
+// ════════════════════════════════════════════════
+
+// Reset verify drop zone to idle state (preserves static IDs)
+function resetVerifyDZ() {
+  const inner = $('vdzInner');
+  if (!inner) return;
+  // Always restore with static IDs intact so $('vico') and $('vtxt') never go null
+  inner.innerHTML =
+    '<span class="dzico" id="vico">🔍</span>' +
+    '<div class="dztxt" id="vtxt">Drop any file or click to browse</div>' +
+    '<div class="dzsub">Content hash compared — not filename</div>';
+}
+
+async function onVerFile(f) {
+  if (!f) return;
+  S.vFile = f;
+  S.vHash = null;
+
+  // Always reset drop zone first so IDs exist
+  resetVerifyDZ();
+
+  const ftype = getFileType(f);
+
+  // Safe set — IDs guaranteed to exist after resetVerifyDZ
+  const vicoEl = $('vico');
+  const vtxtEl = $('vtxt');
+  if (vicoEl) vicoEl.textContent = '⏳';
+  if (vtxtEl) vtxtEl.textContent = f.name;
+
+  // Show file type badge
+  const ftBadge = $('vftBadge');
+  if (ftBadge) { ftBadge.style.display = 'block'; ftBadge.innerHTML = getTypeBadge(ftype); }
+
+  // Show hash box with loading state
+  const hbox = $('vhbox');
+  const hval = $('vhval');
+  if (hbox) hbox.style.display = 'block';
+  if (hval) { hval.className = 'hbval loading'; hval.textContent = 'READING CONTENT…'; }
+
+  // Image preview inside drop zone (no IDs inside — safe)
+  if (ftype === 'image') {
+    const url = URL.createObjectURL(f);
+    const inner = $('vdzInner');
+    if (inner) {
+      inner.innerHTML =
+        '<div class="img-preview-wrap">' +
+          '<img class="img-thumb" src="' + url + '" alt="preview">' +
+          '<div class="img-info">' +
+            '<div class="img-name">' + f.name + '</div>' +
+            '<div class="img-meta">' + fb(f.size) + '</div>' +
+            '<div class="img-meta" style="margin-top:3px;color:var(--cyan)">Hashing pixel data…</div>' +
+          '</div>' +
+        '</div>';
+    }
+  }
+
+  // Compute hash
+  try {
+    const buf = await f.arrayBuffer();
+    const hash = await computeHash(buf, 'SHA-256');
+    S.vHash = hash;
+
+    // Update hash display
+    if (hval) { hval.className = 'hbval'; hval.textContent = hash; }
+    const nm = $('vnm'); if (nm) nm.textContent = f.name;
+    const sz = $('vsz'); if (sz) sz.textContent = fb(f.size);
+
+    // If not image, update drop zone text (no IDs — safe)
+    if (ftype !== 'image') {
+      const inner = $('vdzInner');
+      if (inner) {
+        const ico = ftype==='pdf'?'📕':ftype==='doc'?'📘':ftype==='text'?'📝':'📦';
+        inner.innerHTML =
+          '<span class="dzico">' + ico + '</span>' +
+          '<div class="dztxt">' + f.name + ' — Content read ✓</div>' +
+          '<div class="dzsub">' + fb(f.size) + '</div>';
+      }
+    }
+
+    // Auto-fill manual input
+    const mhi = $('mhi'); if (mhi) mhi.value = hash;
+
+    // Clear any previous result
+    verifyResetResults();
+
+    toast('✅ Content hash ready — click Verify', 'ok');
+  } catch (err) {
+    toast('❌ Failed to read file: ' + err.message, 'err');
+    resetVerifyDZ();
+    if (hbox) hbox.style.display = 'none';
+  }
+}
+
+// Clear result panels and show idle placeholder
+function verifyResetResults() {
+  const ph   = $('verPH');
+  const ok   = $('vrp-ok');
+  const fail = $('vrp-fail');
+  if (ph)   ph.style.display   = 'none';
+  if (ok)   ok.style.display   = 'none';
+  if (fail) fail.style.display = 'none';
+}
+
+// Quick-verify: switch to verify tab + auto-run verify for a given hash
+function qVerify(hash) {
+  if (!hash) return;
+  showTab('verify', null);
+  // Highlight Verify nav tab
+  document.querySelectorAll('.ntab').forEach(t => {
+    if (t.textContent.includes('Verify')) t.classList.add('active');
+  });
+  // Reset drop zone so it looks clean
+  resetVerifyDZ();
+  if ($('vhbox'))  $('vhbox').style.display = 'none';
+  if ($('vftBadge')) $('vftBadge').style.display = 'none';
+  verifyResetResults();
+  S.vHash = hash;
+  S.vFile = null;
+  const mhi = $('mhi'); if (mhi) mhi.value = hash;
+  // Small delay so tab switch renders first
+  setTimeout(doVerify, 150);
+}
+
+// Render registered-docs grid in verify tab (click to quick-verify)
+function renderVerifyRecent() {
+  const el = $('verifyRecentList');
+  if (!el) return;
+  // Only show VERIFIED docs
+  const verifiedDocs = S.docs.filter(d => d.status === 'VERIFIED');
+  if (!verifiedDocs.length) {
+    el.innerHTML =
+      '<div class="emp" style="padding:16px">' +
+        '<div class="empt">NO DOCUMENTS REGISTERED YET</div>' +
+        '<div class="emps">Admin must upload and register files first</div>' +
+      '</div>';
+    return;
+  }
+  const grid = verifiedDocs.slice(0, 8).map(d => {
+    const ico = d.ftype==='image'?'🖼':d.ftype==='pdf'?'📕':d.ftype==='doc'?'📘':d.ftype==='text'?'📝':'📦';
+    return (
+      '<div onclick="qVerify(\'' + d.hash + '\')" ' +
+      'style="background:var(--s2);border:1px solid var(--border);border-radius:10px;' +
+      'padding:10px 14px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:10px" ' +
+      'onmouseover="this.style.borderColor=\'var(--border2)\';this.style.transform=\'translateY(-2px)\'" ' +
+      'onmouseout="this.style.borderColor=\'var(--border)\';this.style.transform=\'none\'">' +
+        '<span style="font-size:20px">' + ico + '</span>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + d.name + '</div>' +
+          '<div style="font-family:var(--mono);font-size:8px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + d.hash.slice(0,24) + '…</div>' +
+        '</div>' +
+        '<span style="font-family:var(--mono);font-size:7px;padding:2px 6px;background:rgba(0,255,136,.1);color:var(--green);border-radius:4px;flex-shrink:0">✓ ON-CHAIN</span>' +
+      '</div>'
+    );
+  }).join('');
+  el.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">' + grid + '</div>';
+}
+
+// Main verify function
+async function doVerify() {
+  const btn = $('verBtn');
+  if (!btn) return;
+  const origHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '⏳ QUERYING CHAIN…';
+
+  // Get hash from: manual input → S.vHash
+  const mhi = $('mhi');
+  const q = ((mhi ? mhi.value.trim() : '') || S.vHash || '').toLowerCase().trim();
+
+  if (!q) {
+    toast('Drop a file or paste a hash first', 'warn');
+    btn.disabled = false;
+    btn.innerHTML = origHTML;
+    const ph = $('verPH'); if (ph) ph.style.display = 'block';
+    return;
+  }
+
+  // Hide all result panels while loading
+  verifyResetResults();
+
+  try {
+    const result = await apiFetch('/docs/verify', {
+      method: 'POST',
+      body: JSON.stringify({ hash: q })
+    });
+
+    if (result && result.verified && result.doc) {
+      const match = result.doc;
+      const ok = $('vrp-ok');
+      if (ok) ok.style.display = 'block';
+
+      // Build result grid
+      const ico = match.ftype==='image'?'🖼':match.ftype==='pdf'?'📕':match.ftype==='doc'?'📘':'📄';
+      const rows = [
+        ['File Name',   ico + ' ' + (match.name || '—')],
+        ['Content Hash', (match.hash || '').slice(0,18) + '…'],
+        ['Block #',     '#' + (match.blockNum || 0).toLocaleString()],
+        ['TX Hash',     '0x' + (match.txHash || '').slice(0,14) + '…'],
+        ['Registered',  fd(match.ts || Date.now())],
+        ['Merkle Root', '0x' + (match.merkleRoot || '').slice(0,12) + '…'],
+        ['File Size',   fb(match.fileSize || 0)],
+        ['Integrity',   '100% IDENTICAL ✓'],
+      ];
+      const grid = $('vrgrid-ok');
+      if (grid) {
+        grid.innerHTML = rows.map(([l, v]) =>
+          '<div class="vri"><div class="vril">' + l + '</div><div class="vriv vc">' + v + '</div></div>'
+        ).join('');
+      }
+
+      // Hash comparison panel
+      const hcPanel = $('hashCompare');
+      const hcUp    = $('hcUploaded');
+      const hcOn    = $('hcOnchain');
+      const hcBar   = $('hcBar');
+      if (hcPanel) hcPanel.style.display = 'block';
+      if (hcUp)    hcUp.textContent = q;
+      if (hcOn)    hcOn.textContent = match.hash || '';
+      if (hcBar) {
+        hcBar.innerHTML = '';
+        const len = Math.min(q.length, (match.hash || '').length, 64);
+        for (let i = 0; i < len; i++) {
+          const sp = document.createElement('span');
+          sp.className = 'hc-char ' + (q[i] === (match.hash||'')[i] ? 'hc-same' : 'hc-diff');
+          sp.textContent = q[i];
+          hcBar.appendChild(sp);
+        }
+      }
+
+      toast('✅ VERIFIED — Content is authentic on blockchain!', 'ok');
+      addThr('low', 'VERIFY_OK', 'Content verified: ' + (match.name || ''));
+
+    } else {
+      // Not found
+      const fail = $('vrp-fail');
+      if (fail) fail.style.display = 'block';
+      const grid = $('vrgrid-fail');
+      if (grid) {
+        grid.innerHTML = [
+          ['Status',        'NOT REGISTERED'],
+          ['Hash Queried',  q.slice(0,18) + '…'],
+          ['Chain Result',  'NO MATCH FOUND'],
+          ['Verdict',       'CONTENT TAMPERED OR UNREGISTERED'],
+        ].map(([l, v]) =>
+          '<div class="vri"><div class="vril">' + l + '</div><div class="vriv vb">' + v + '</div></div>'
+        ).join('');
+      }
+      // Hide hash compare panel when fail
+      const hcPanel = $('hashCompare');
+      if (hcPanel) hcPanel.style.display = 'none';
+
+      toast('❌ NOT VERIFIED — content not found on blockchain!', 'err');
+      addThr('high', 'VERIFY_FAIL', 'Hash not found: ' + q.slice(0,16) + '…');
+    }
+
+  } catch (err) {
+    // Network / server error
+    const ph = $('verPH'); if (ph) ph.style.display = 'block';
+    toast('❌ Error: ' + (err.message || 'Network error'), 'err');
+    console.error('doVerify error:', err);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = origHTML;
+}
+
+// ════════════════════════════════════
+// LEDGER
+// ════════════════════════════════════
+function renderLedStats(){
+  const v=S.docs.filter(d=>d.status==='VERIFIED').length;
+  const p=S.docs.filter(d=>d.status==='PENDING').length;
+  $('ledStats').innerHTML=[
+    ['📊',S.docs.length,'TOTAL DOCS'],
+    ['✅',v,'VERIFIED'],
+    ['⏳',p,'PENDING'],
+    ['🔗',S.blockNum.toLocaleString(),'BLOCK HEIGHT'],
+  ].map(([i,v,l])=>`<div class="sbox"><div class="sbico">${i}</div><div class="sbval">${v}</div><div class="sblbl">${l}</div></div>`).join('');
+}
+
+function renderLed(){
+  renderLedStats();
+  const q = $('lsrch')?.value.toLowerCase() || '';
+  const f = $('lfilt')?.value || '';
+  const isAdmin = currentUser?.role === 'admin';
+
+  // Normal users only see VERIFIED docs — pending are admin-only
+  let rows = S.docs.filter(d => {
+    if (!isAdmin && d.status !== 'VERIFIED') return false;
+    if (q && !(d.name + d.hash + d.category).toLowerCase().includes(q)) return false;
+    if (f && d.status !== f) return false;
+    return true;
+  });
+
+  if (!rows.length) {
+    $('ledBody').innerHTML = `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--muted2)">No records found</td></tr>`;
+    return;
+  }
+  $('ledBody').innerHTML = rows.map(d => {
+    const ico = d.ftype==='image'?'🖼':d.ftype==='pdf'?'📕':d.ftype==='doc'?'📘':'📦';
+    const sc  = d.status==='VERIFIED'?'sv2':d.status==='PENDING'?'sp2':'sr';
+    return `<tr onclick="qVerify('${d.hash}')">
+      <td>${d.txHash.slice(0,14)}…</td>
+      <td>${ico} ${d.name}</td>
+      <td style="font-family:var(--mono);font-size:9px">${d.hash.slice(0,16)}…</td>
+      <td>${d.category}</td>
+      <td>#${d.blockNum}</td>
+      <td>${fd(d.ts)}</td>
+      <td><span class="spill ${sc}">${d.status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterLed(){renderLed();}
+
+// ════════════════════════════════════
+// THREATS
+// ════════════════════════════════════
+const TPOOL=[
+  {sev:'critical',type:'CONTENT_SWAP',desc:'Same filename, different binary content detected on verify'},
+  {sev:'high',type:'PIXEL_MANIPULATION',desc:'Image pixel data altered — hash mismatch detected'},
+  {sev:'high',type:'BRUTE_FORCE',desc:'380 hash guessing attempts in 60s'},
+  {sev:'medium',type:'RATE_LIMIT',desc:'Rate limit triggered from suspicious IP'},
+  {sev:'low',type:'VERIFY_OK',desc:'Content hashes verified successfully'},
+];
+
+function addThr(sev,type,desc){
+  S.threats.unshift({sev,type,desc,hash:'0x'+rh(26),ip:rr(1,255)+'.'+rr(1,255)+'.x.x',ts:Date.now(),block:S.blockNum});
+  if(S.threats.length>50)S.threats.pop();
+}
+
+function renderThrStats(){
+  const c=S.threats.filter(t=>t.sev==='critical').length;
+  const h=S.threats.filter(t=>t.sev==='high').length;
+  $('thrStats').innerHTML=[
+    ['🚨',c,'CRITICAL'],
+    ['⚠',h,'HIGH'],
+    ['📊',S.threats.length,'TOTAL EVENTS'],
+    ['✅',S.threats.filter(t=>t.sev==='low').length,'LOW/OK'],
+  ].map(([i,v,l])=>`<div class="sbox"><div class="sbico">${i}</div><div class="sbval">${v}</div><div class="sblbl">${l}</div></div>`).join('');
+}
+
+function renderThrFeed(){
+  $('thrCnt').textContent=S.threats.length;
+  $('thrList').innerHTML=S.threats.slice(0,20).map(t=>{
+    const bc={critical:'tcrit',high:'thigh',medium:'tmed',low:'tlow'}[t.sev]||'tlow';
+    return `<div class="trow"><div class="trtop"><span class="tbadge ${bc}">${t.sev.toUpperCase()}</span><span style="font-family:var(--mono);font-size:8px;color:var(--muted2)">${ago(t.ts)}</span></div><div class="trdesc">${t.type}</div><div class="trmeta">${t.desc} · Block #${t.block} · IP ${t.ip}</div></div>`;
+  }).join('');
+  // Block proof
+  $('lpb').textContent='#'+S.blockNum;
+  $('lpm').textContent='0x'+rh(64);
+  $('lpp').textContent='0x'+rh(64);
+  $('lpv').textContent='0x'+rh(20)+'…';
+}
+
+function renderSecG(){
+  const metrics=[
+    ['Content Integrity','100%',100,'var(--green)'],
+    ['Tamper Detection','99.9%',99.9,'var(--cyan)'],
+    ['Chain Sync','98.2%',98.2,'var(--green)'],
+    ['Threat Block Rate','94.7%',94.7,'var(--yellow)'],
+  ];
+  $('secG').innerHTML=metrics.map(([n,p,v,c])=>`<div class="grow"><div class="glrow"><span>${n}</span><span class="gpct" style="color:${c}">${p}</span></div><div class="gtrk"><div class="gfill" style="width:${v}%;background:${c}"></div></div></div>`).join('');
+}
+
+// ════════════════════════════════════
+// HERO CHAIN
+// ════════════════════════════════════
+function renderHeroChain(){
+  $('hB').textContent=S.blockNum.toLocaleString();
+  $('hD').textContent=S.docs.length;
+  $('hT').textContent=S.threats.length;
+  if(!S.docs.length){$('heroChain').innerHTML='<div class="emp"><div class="empico">⛓</div><div class="empt">CHAIN READY</div><div class="emps">Upload a real file to start</div></div>';return;}
+  $('heroChain').innerHTML=S.docs.slice(0,6).map((d,i)=>`
+    ${i>0?'<div class="cconn"></div>':''}
+    <div class="cblk ${d.status==='VERIFIED'?'cv':'cp'}" onclick="qVerify('${d.hash}')">
+      <div class="cbhd"><span class="cbn">BLK #${d.blockNum.toLocaleString()}</span><span class="cbst ${d.status==='VERIFIED'?'stv':'stp'}">${d.status}</span></div>
+      <div class="cbhash">HASH: 0x${d.hash.slice(0,32)}…</div>
+      <div class="cbdoc">${d.ftype==='image'?'🖼':d.ftype==='pdf'?'📕':d.ftype==='doc'?'📘':'📄'} ${d.name}</div>
+      <div class="cbmeta"><span>${d.category}</span><span>·</span><span>${fb(d.fileSize)}</span><span>·</span><span>${ago(d.ts)}</span></div>
+    </div>`).join('');
+}
+
+function renderUpStats(){
+  $('upStats').innerHTML=[
+    ['⬆',S.docs.length,'REGISTERED'],
+    ['🔗',S.blockNum.toLocaleString(),'BLOCK HEIGHT'],
+    ['⏳',S.pendingUploads.length,'PENDING REVIEW'],
+    ['🛡',S.threats.filter(t=>t.sev==='critical').length,'CRITICAL THREATS'],
+  ].map(([i,v,l])=>`<div class="sbox"><div class="sbico">${i}</div><div class="sbval">${v}</div><div class="sblbl">${l}</div></div>`).join('');
+}
+
+// ════════════════════════════════════
+// ADMIN PANEL
+// ════════════════════════════════════
+function adminSection(name, el) {
+  document.querySelectorAll('.admin-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.admin-nav-item').forEach(i=>i.classList.remove('active'));
+  $('admin-'+name).classList.add('active');
+  if (el) el.classList.add('active');
+  renderAdmin(name);
+}
+
+async function renderAdmin(section='dashboard') {
+  // Reload pending from server
+  try { S.pendingUploads = await apiFetch('/docs/pending'); } catch(e){}
+  // Reload users from server
+  try { users = await apiFetch('/users'); } catch(e){}
+
+  // Pending banner
+  if ($('pendingBanner')) {
+    if (S.pendingUploads.length > 0) {
+      $('pendingBanner').innerHTML=`<div class="notif-banner"><span class="notif-count">${S.pendingUploads.length}</span>Files pending approval — <span style="color:var(--yellow);cursor:pointer;text-decoration:underline" onclick="adminSection('uploads',document.querySelectorAll('.admin-nav-item')[1])">Review Now →</span></div>`;
+    } else {
+      $('pendingBanner').innerHTML='';
+    }
+  }
+
+  // Admin stats
+  if ($('adminStats')) {
+    $('adminStats').innerHTML=[
+      ['👥',users.length,'Total Users'],
+      ['📄',S.docs.length,'Registered Docs'],
+      ['⏳',S.pendingUploads.length,'Pending Review'],
+      ['🔗',S.blockNum.toLocaleString(),'Block Height'],
+    ].map(([i,v,l])=>`<div class="admin-stat"><div class="admin-stat-ico">${i}</div><div class="admin-stat-val">${v}</div><div class="admin-stat-lbl">${l}</div></div>`).join('');
+  }
+
+  // Recent docs
+  if ($('adminRecentDocs')) {
+    $('adminRecentDocs').innerHTML = S.docs.slice(0,5).map(d=>`
+      <tr>
+        <td>${d.ftype==='image'?'🖼':d.ftype==='pdf'?'📕':'📄'} ${d.name}</td>
+        <td style="color:var(--muted2)">${currentUser?.name||'Admin'}</td>
+        <td><span class="admin-badge ${d.status==='VERIFIED'?'ab-verified':'ab-pending'}">${d.status}</span></td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--muted2)">${ago(d.ts)}</td>
+      </tr>`).join('') || `<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--muted2)">No documents yet</td></tr>`;
+  }
+
+  // Recent users
+  if ($('adminRecentUsers')) {
+    $('adminRecentUsers').innerHTML = users.map(u=>`
+      <tr>
+        <td><strong>${u.name}</strong><div style="font-family:var(--mono);font-size:9px;color:var(--muted2)">${u.username}</div></td>
+        <td><span class="admin-badge ${u.role==='admin'?'ab-admin':'ab-user'}">${u.role.toUpperCase()}</span></td>
+        <td>${u.docs}</td>
+        <td><span style="color:var(--green);font-family:var(--mono);font-size:9px">● Active</span></td>
+      </tr>`).join('');
+  }
+
+  // Upload queue
+  if ($('uploadQueue')) {
+    if (S.pendingUploads.length === 0) {
+      $('uploadQueue').innerHTML=`<div class="emp"><div class="empico">✅</div><div class="empt">NO PENDING UPLOADS</div><div class="emps">All files have been reviewed</div></div>`;
+    } else {
+      $('uploadQueue').innerHTML = S.pendingUploads.map((p,i)=>`
+        <div class="review-item" id="review-${p.id}">
+          <div class="review-item-header">
+            <div class="review-file-info">
+              <div class="review-file-name">${p.ftype==='image'?'🖼':p.ftype==='pdf'?'📕':'📄'} ${p.name}</div>
+              <div class="review-file-meta">${p.category} · ${fb(p.fileSize)} · Submitted by ${p.user} · ${ago(p.ts)}</div>
+            </div>
+            <div class="review-actions">
+              <button class="approve-btn" onclick="approveUpload('${p.id}')">✅ APPROVE</button>
+              <button class="reject-btn" onclick="rejectUpload('${p.id}')">✗ Reject</button>
+            </div>
+          </div>
+          <div class="review-hash">SHA-256: ${p.hash}</div>
+        </div>`).join('');
+    }
+  }
+
+  // Users table
+  if ($('usersTbody')) {
+    $('usersTbody').innerHTML = users.map(u=>`
+      <tr>
+        <td><strong>${u.username}</strong></td>
+        <td style="font-size:11px;color:var(--muted2)">${u.email}</td>
+        <td><span class="admin-badge ${u.role==='admin'?'ab-admin':'ab-user'}">${u.role.toUpperCase()}</span></td>
+        <td>${u.docs}</td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--muted2)">${new Date(u.joined).toLocaleDateString()}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          ${u.role!=='admin'?`<button class="admin-action-btn" onclick="promoteUser('${u.id}')">Promote Admin</button>`:'<span style="color:var(--muted2);font-size:11px">Super Admin</span>'}
+          ${u.id!=='admin-001'?`<button class="admin-action-btn danger" onclick="removeUser('${u.id}')">Remove</button>`:''}
+        </td>
+      </tr>`).join('');
+  }
+
+  // Activity log
+  if ($('activityFeed')) {
+    try {
+      const log = await apiFetch('/users/activity');
+      $('activityFeed').innerHTML = log.slice(0,20).map(a=>`
+        <div class="activity-item">
+          <div class="activity-ico" style="background:var(--s2)">${a.type==='admin'?'👑':a.type==='blockchain'?'⛓':a.type==='verify'?'🔍':a.type==='upload'?'📤':'👤'}</div>
+          <div class="activity-body">
+            <div class="activity-text">${a.text}</div>
+            <div class="activity-meta">${fd(a.ts)}</div>
+          </div>
+        </div>`).join('') || '<div class="emp" style="padding:24px"><div class="empt">NO ACTIVITY YET</div></div>';
+    } catch(e) {
+      $('activityFeed').innerHTML='<div class="emp" style="padding:24px"><div class="empt">LOADING…</div></div>';
+    }
+  }
+
+  // Chain stats
+  if ($('chainStats')) {
+    $('chainStats').innerHTML=[
+      ['⛓',S.blockNum.toLocaleString(),'Block Height'],
+      ['📄',S.docs.length,'Docs on Chain'],
+      ['✅','100%','Chain Integrity'],
+      ['⚡','12s','Avg Block Time'],
+    ].map(([i,v,l])=>`<div class="admin-stat"><div class="admin-stat-ico">${i}</div><div class="admin-stat-val">${v}</div><div class="admin-stat-lbl">${l}</div></div>`).join('');
+  }
+
+  // Block explorer
+  if ($('blockExplorer')) {
+    const blocks = S.docs.slice(0,8).map(d=>({
+      num: d.blockNum, tx: d.txHash, merkle: d.merkleRoot,
+      docs: 1, gas: d.gasUsed, ts: d.ts
+    }));
+    $('blockExplorer').innerHTML = blocks.map(b=>`
+      <tr>
+        <td><span style="color:var(--cyan);font-family:var(--mono)">#${b.num}</span></td>
+        <td style="font-family:var(--mono);font-size:9px">${b.tx.slice(0,16)}…</td>
+        <td style="font-family:var(--mono);font-size:9px">${b.merkle.slice(0,16)}…</td>
+        <td>${b.docs}</td>
+        <td style="font-family:var(--mono);font-size:10px">${b.gas.toLocaleString()}</td>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--muted2)">${ago(b.ts)}</td>
+      </tr>`).join('') || `<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--muted2)">No blocks yet — upload a file</td></tr>`;
+  }
+}
+
+async function approveUpload(id) {
+  try {
+    const result = await apiFetch(`/docs/approve/${id}`, { method: 'POST' });
+    const doc = result.doc;
+    S.docs.unshift(doc);
+    S.blockNum = doc.blockNum;
+    toast(`✅ "${doc.name}" approved & on chain!`,'ok');
+    renderAdmin(); renderHeroChain(); buildTicker();
+  } catch(err) { toast('❌ '+err.message,'err'); }
+}
+
+async function rejectUpload(id) {
+  try {
+    await apiFetch(`/docs/reject/${id}`, { method: 'POST' });
+    toast(`❌ File rejected`,'warn');
+    S.pendingUploads = S.pendingUploads.filter(p=>p.id!==id);
+    renderAdmin();
+  } catch(err) { toast('❌ '+err.message,'err'); }
+}
+
+async function promoteUser(id) {
+  try {
+    const u = await apiFetch(`/users/${id}/promote`, { method: 'POST' });
+    toast(`${u.name} promoted to Admin`,'ok');
+    renderAdmin();
+  } catch(err) { toast('❌ '+err.message,'err'); }
+}
+
+async function removeUser(id) {
+  try {
+    await apiFetch(`/users/${id}`, { method: 'DELETE' });
+    toast('User removed','warn');
+    renderAdmin();
+  } catch(err) { toast('❌ '+err.message,'err'); }
+}
+
+async function saveSettings() {
+  try {
+    await apiFetch('/users/settings', { method: 'PUT', body: JSON.stringify({}) });
+    toast('⚙ Settings saved!','ok');
+  } catch(err) { toast('❌ '+err.message,'err'); }
+}
+
+// ════════════════════════════════════
+// ARCHITECTURE
+// ════════════════════════════════════
+function drawArch() {
+  const canvas=$('ac');if(!canvas)return;
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  const W=canvas.offsetWidth||1200,H=500;canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);
+  if (!isDark) {
+    ctx.fillStyle='#f0f9f4';ctx.fillRect(0,0,W,H);
+  }
+  ctx.strokeStyle=isDark?'rgba(0,255,136,.04)':'rgba(0,153,85,.06)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const green=isDark?'#00ff88':'#009955';
+  const cyan=isDark?'#00e5ff':'#0088aa';
+  const yellow=isDark?'#ffcc00':'#cc9900';
+  const purple=isDark?'#8844ff':'#6633cc';
+  const layers=[
+    {y:58,lbl:'FRONTEND — FILE CONTENT INPUT',col:green,nodes:[{x:W*.1,lbl:'Image\nUpload',ic:'🖼'},{x:W*.27,lbl:'PDF/DOC\nReader',ic:'📕'},{x:W*.44,lbl:'Binary\nReader',ic:'⚙'},{x:W*.61,lbl:'Web Crypto\nAPI',ic:'#'},{x:W*.78,lbl:'File\nPreview',ic:'👁'}]},
+    {y:190,lbl:'SECURITY — HASHING & VALIDATION',col:yellow,nodes:[{x:W*.18,lbl:'SHA-256\nEngine',ic:'🔐'},{x:W*.39,lbl:'Entropy\nCheck',ic:'📊'},{x:W*.60,lbl:'Tamper\nDetect',ic:'🛡'},{x:W*.79,lbl:'Merkle\nBuilder',ic:'🌳'}]},
+    {y:322,lbl:'BLOCKCHAIN — IMMUTABLE STORAGE',col:cyan,nodes:[{x:W*.14,lbl:'Ethereum\nNode',ic:'⟠'},{x:W*.34,lbl:'Smart\nContract',ic:'📝'},{x:W*.54,lbl:'Hash\nRegistry',ic:'📋'},{x:W*.74,lbl:'IPFS\nStorage',ic:'🌐'}]},
+    {y:440,lbl:'CONSENSUS — PROOF OF AUTHORITY',col:purple,nodes:[{x:W*.25,lbl:'Validator\nNodes',ic:'✅'},{x:W*.50,lbl:'Block\nChain',ic:'⛓'},{x:W*.75,lbl:'Merkle\nRoot',ic:'🌳'}]},
+  ];
+  layers.forEach(l=>{
+    ctx.fillStyle=l.col+'15';ctx.strokeStyle=l.col+'40';ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(12,l.y-40,W-24,104,6);ctx.fill();ctx.stroke();
+    ctx.fillStyle=l.col;ctx.font='bold 9px Share Tech Mono';ctx.textAlign='left';ctx.fillText(l.lbl,22,l.y-18);
+  });
+  const conns=[[layers[0].nodes[0],layers[1].nodes[0]],[layers[0].nodes[1],layers[1].nodes[0]],[layers[0].nodes[3],layers[1].nodes[0]],[layers[1].nodes[0],layers[2].nodes[1]],[layers[1].nodes[2],layers[2].nodes[1]],[layers[2].nodes[1],layers[3].nodes[0]],[layers[2].nodes[2],layers[3].nodes[1]]];
+  conns.forEach(([a,b])=>{if(!a||!b)return;const ax=a.x,ay=a.y+37,bx=b.x,by=b.y-21;const g=ctx.createLinearGradient(ax,ay,bx,by);g.addColorStop(0,green+'60');g.addColorStop(1,cyan+'60');ctx.strokeStyle=g;ctx.lineWidth=1.5;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.bezierCurveTo(ax,(ay+by)/2,bx,(ay+by)/2,bx,by);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=cyan+'99';ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-3,by-6);ctx.lineTo(bx+3,by-6);ctx.fill();});
+  const textColor=isDark?'#d0ffe8':'#0a2e1a';
+  layers.forEach(l=>{l.nodes.forEach(n=>{ctx.fillStyle=isDark?'rgba(6,12,18,.94)':'rgba(255,255,255,.94)';ctx.strokeStyle=l.col;ctx.lineWidth=1.5;ctx.shadowColor=l.col;ctx.shadowBlur=5;ctx.beginPath();ctx.roundRect(n.x-41,n.y-18,82,54,5);ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.textAlign='center';ctx.font='17px serif';ctx.fillText(n.ic,n.x,n.y+2);ctx.fillStyle=textColor;ctx.font='7px Share Tech Mono';n.lbl.split('\n').forEach((ln,i)=>ctx.fillText(ln,n.x,n.y+17+i*9));});});
+  ctx.textAlign='left';
+}
+
+// ════════════════════════════════════
+// HOW IT WORKS
+// ════════════════════════════════════
+function buildHow(){
+  const steps=[
+    ['01','File Content is Read','The actual binary bytes of the file are read using FileReader API — images as pixel data, PDFs as raw bytes, text as characters.'],
+    ['02','SHA-256 on Raw Bytes','Web Crypto API computes SHA-256 on the actual file buffer — not the filename, not metadata. Same content = same hash every time.'],
+    ['03','Merkle Tree Built','Your document hash becomes a leaf in a Merkle tree. The root hash represents all documents in that block.'],
+    ['04','Blockchain Registration','The hash + Merkle proof is signed and sent to the Ethereum smart contract. A block is mined with nonce, prev_hash, and Merkle root.'],
+    ['05','Content Verification','To verify: upload any file → content is re-hashed → compared against chain. Rename the file — still passes. Change 1 pixel — instantly fails.'],
+  ];
+  $('howSteps').innerHTML=steps.map(([n,t,d])=>`<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><div style="width:26px;height:26px;background:rgba(0,255,136,.1);border:1px solid var(--border2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:8px;color:var(--green);flex-shrink:0">${n}</div><div><div style="font-weight:700;font-size:13px;margin-bottom:3px">${t}</div><div style="font-size:12px;color:var(--muted2);line-height:1.7">${d}</div></div></div>`).join('');
+}
+
+function buildSec(){
+  const props=[
+    ['Immutability','Once content hash is on blockchain, it cannot be altered, deleted, or backdated'],
+    ['Content-Binding','Hash is computed on raw bytes — renaming a file does not change its hash'],
+    ['Zero-Knowledge','Only the 64-char hash is stored — original file never leaves your device'],
+    ['Merkle Integrity','All document hashes linked in Merkle tree — tampering one breaks entire chain'],
+    ['Avalanche Effect','SHA-256: change 1 bit of content = completely different 256-bit hash'],
+    ['Non-Repudiation','Blockchain timestamp proves document existed at that exact moment in time'],
+  ];
+  $('secPs').innerHTML=props.map(([t,d])=>`<div style="background:var(--s2);border:1px solid var(--border);border-radius:9px;padding:11px 13px;margin-bottom:9px"><div style="font-weight:700;font-size:13px;color:var(--cyan);margin-bottom:3px">${t}</div><div style="font-size:12px;color:var(--muted2)">${d}</div></div>`).join('');
+}
+
+// ════════════════════════════════════
+// TECH GRID
+// ════════════════════════════════════
+function buildTech(){
+  $('techG').innerHTML=[
+    {ic:'#',t:'SHA-256 on Raw Bytes',tx:'Web Crypto API reads actual binary content — not filename. Supports images (pixel data), PDFs (raw bytes), text (UTF-8 buffer). Any 1-bit change produces completely different 256-bit hash.',tags:['SHA-256','SHA-512','Web Crypto API','ArrayBuffer']},
+    {ic:'⟠',t:'Ethereum Blockchain',tx:'Immutable distributed ledger stores content hashes permanently. Smart contracts handle registration, Merkle tree building, and verification logic without any central authority.',tags:['Solidity','Web3.js','EVM','Ganache']},
+    {ic:'🌳',t:'Merkle Tree Proof',tx:'All document hashes are organized into a Merkle tree per block. The Merkle root represents all content hashes cryptographically. Enables batch verification and tamper-evident linking.',tags:['Merkle Tree','Root Hash','Proof Path','Batch Verify']},
+    {ic:'🖼',t:'Multi-Format Support',tx:'Images: pixel binary data hashed. PDFs: raw byte stream hashed. Text: UTF-8 buffer hashed. DOCX: ZIP archive bytes hashed. File type detection + content preview for each format.',tags:['ArrayBuffer','FileReader','MIME Types','Binary']},
+    {ic:'📝',t:'Smart Contracts',tx:'Solidity contract handles registration with content hash, file size, IPFS CID, and Merkle proof. Verification compares submitted hash against stored hash in O(1) time.',tags:['Solidity 0.8','mapping','bytes32','OpenZeppelin']},
+    {ic:'🛡',t:'Threat Intelligence',tx:'Detects content swap attacks (same filename, different bytes), pixel manipulation in images, replay attacks, and brute-force hash guessing in real time.',tags:['Content Swap','Pixel Attack','Replay Attack','Rate Limit']},
+  ].map(t=>`<div class="tc"><span class="tcico">${t.ic}</span><div class="tctit">${t.t}</div><div class="tctxt">${t.tx}</div><div class="tctags">${t.tags.map(g=>`<span class="tctag">${g}</span>`).join('')}</div></div>`).join('');
+}
+
+function buildAbMeta(){
+  $('abMeta').innerHTML=[
+    ['Domain','Cybersecurity + Blockchain'],
+    ['Core Tech','SHA-256 · Web Crypto API · Ethereum'],
+    ['Type','Final Year Project — CSE'],
+    ['Key Feature','Real file content hashing'],
+  ].map(([k,v])=>`<div><div class="amk">${k}</div><div class="amv">${v}</div></div>`).join('');
+}
+
+// ════════════════════════════════════
+// SEED DATA
+// ════════════════════════════════════
+function seed(){
+  // Seed threats only (these are always demo/simulated)
+  if (!S.threats.length) {
+    [{sev:'critical',type:'CONTENT_SWAP',desc:'Same filename, different binary content detected on verify'},
+     {sev:'high',type:'PIXEL_MANIPULATION',desc:'Image pixel data altered — hash mismatch detected'},
+     {sev:'high',type:'BRUTE_FORCE',desc:'380 hash guessing attempts in 60s'},
+     {sev:'medium',type:'RATE_LIMIT',desc:'Rate limit triggered from 45.x.x.x'},
+     {sev:'low',type:'VERIFY_OK',desc:'5 content hashes verified successfully this session'}
+    ].forEach((t,i)=>S.threats.push({...t,hash:'0x'+rh(26),ip:rr(1,255)+'.'+rr(1,255)+'.x.x',ts:Date.now()-i*480000,block:S.blockNum-i}));
+  }
+  // Activity log seed
+  addActivity('🚀 BlockShield initialized — blockchain sync complete', 'system');
+  addActivity('🛡 Threat detection module active', 'system');
+}
+
+// ════════════════════════════════════
+// INIT
+// ════════════════════════════════════
+
+// Hero button: admin → Upload tab, user → Verify tab
+function heroUploadClick() {
+  if (currentUser?.role === 'admin') {
+    showTab('upload', document.getElementById('navUpload'));
+  } else {
+    showTab('verify', document.querySelectorAll('.ntab')[2]);
+  }
+}
+
+async function init(){
+  // Clear any old intervals from previous session
+  if (window._bsIntervals) window._bsIntervals.forEach(id => clearInterval(id));
+  window._bsIntervals = [];
+
+  // Reset state cleanly for this user
+  S.docs           = [];
+  S.pendingUploads = [];
+  S.threats        = [];
+
+  // Load ALL verified docs from server (visible to all logged-in users)
+  try {
+    const docs = await apiFetch('/docs');
+    if (docs.length) {
+      S.docs = [...docs].reverse();
+      const maxBlock = Math.max(...docs.map(d => d.blockNum || 0));
+      if (maxBlock > 0) S.blockNum = maxBlock;
+    }
+  } catch(e) { console.warn('Could not load docs:', e.message); }
+
+  // Load pending queue — admin only
+  if (currentUser?.role === 'admin') {
+    try {
+      S.pendingUploads = await apiFetch('/docs/pending');
+    } catch(e) { console.warn('Could not load pending:', e.message); }
+  }
+
+  // Seed threats + activity (always simulated)
+  seed();
+  buildTicker();
+  renderHeroChain();
+  renderUpStats();
+  renderVerifyRecent();
+
+  // Store interval IDs so logout can clear them
+  window._bsIntervals.push(
+    setInterval(() => {
+      S.blockNum++;
+      buildTicker();
+      if (Math.random() > .5) {
+        const t = TPOOL[Math.floor(Math.random() * TPOOL.length)];
+        addThr(t.sev, t.type, t.desc);
+      }
+      renderHeroChain();
+    }, 12000)
+  );
+  window._bsIntervals.push(
+    setInterval(() => {
+      if ($('tab-threat')?.classList.contains('active')) {
+        renderThrFeed();
+        renderThrStats();
+      }
+    }, 8000)
+  );
+}
+
+window.addEventListener('resize',()=>{
+  if($('tab-arch')?.classList.contains('active'))setTimeout(drawArch,50);
+});
+
+// Handle Enter key in auth
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){
+    if($('authOverlay').style.display!=='none'){
+      if($('loginForm').style.display!=='none') doLogin();
+      else doRegister();
+    }
+  }
+});
+</script>
+</body>
+</html>

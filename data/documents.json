@@ -1,0 +1,20 @@
+[
+  {
+    "id": "7a2dde94-730f-4743-ba68-deb35dfaa776",
+    "txHash": "83fb256dee61d06e93c3389165004b042b3a954c47b1f145cc68814509ce1079",
+    "blockNum": 7420011,
+    "hash": "cd0b2e81b2b5314cbcfb5e0c5b3069d68c18d16b3b0cfe49ae1dea479e45fb13",
+    "name": "12.jpeg",
+    "ftype": "image",
+    "category": "Academic Certificate",
+    "owner": "0x89a842eca2094ca44a03f537d585d0004eeeb86f",
+    "ts": 1773045230707,
+    "status": "VERIFIED",
+    "prevHash": "1dd085f8bf8dc7837989cfb89ff26a3b13f6799140a37e4b189044252cab493a",
+    "merkleRoot": "33ae6719598b80a3c8fd59c188801b9031e490772d854bc9d224248c16167305",
+    "nonce": 126561,
+    "gasUsed": 64993,
+    "fileSize": 133290,
+    "registeredBy": "Kevin Admin"
+  }
+]
